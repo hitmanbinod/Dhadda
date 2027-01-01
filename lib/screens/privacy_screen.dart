@@ -43,14 +43,16 @@ const kPrivacySections = <({String title, String body})>[
     title: 'Camera and photos',
     body:
         'Used only when you scan a code or add a picture. Pictures stay on '
-        'this phone, except receipts in a backup you export.',
+        'this phone, except in a backup you make.',
   ),
   (
     title: 'Backups',
     body:
-        'Files you export are yours to keep safe. Dhadda never uploads them. '
-        'Auto backup, if you switch it on, saves to a folder you choose. Those '
-        'files have no password, and they stay when you erase all data.',
+        'Files you export are yours to keep safe. They hold your entries, '
+        'receipts, QR cards and profile photo. Dhadda never uploads them. Auto '
+        'backup, if you switch it on, saves to a folder you choose. Those files '
+        'have no password unless you set one, and they stay when you erase all '
+        'data.',
   ),
   (
     title: 'Statements',

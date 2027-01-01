@@ -1,6 +1,7 @@
 // Password prompt for encrypted backups (Phase 3, additive).
 // The password is never stored: it lives in these controllers only,
-// goes straight into the KDF, and is discarded with the sheet.
+// goes straight into the KDF, and is discarded with the sheet. Auto backup
+// keeps the key made from it (`sync/auto_backup.dart`).
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
@@ -19,6 +20,8 @@ import 'form/sheet_style.dart';
 Future<String?> askBackupPassword(
   BuildContext context, {
   required bool confirm,
+  String title = 'Encrypt backup',
+  String subtitle = 'Use a passphrase you will remember. It is not your PIN.',
 }) {
   return showModalBottomSheet<String>(
     context: context,
@@ -26,14 +29,25 @@ Future<String?> askBackupPassword(
     backgroundColor: AppColors.of(context).surface2,
     barrierColor: SheetStyle.scrimOf(context),
     shape: SheetStyle.shape(context),
-    builder: (_) => BackupPasswordSheet(confirm: confirm),
+    builder: (_) => BackupPasswordSheet(
+      confirm: confirm,
+      title: confirm ? title : 'Decrypt backup',
+      subtitle: confirm ? subtitle : null,
+    ),
   );
 }
 
 class BackupPasswordSheet extends StatefulWidget {
   final bool confirm;
+  final String title;
+  final String? subtitle;
 
-  const BackupPasswordSheet({super.key, required this.confirm});
+  const BackupPasswordSheet({
+    super.key,
+    required this.confirm,
+    required this.title,
+    this.subtitle,
+  });
 
   @override
   State<BackupPasswordSheet> createState() => _BackupPasswordSheetState();
@@ -61,10 +75,8 @@ class _BackupPasswordSheetState extends State<BackupPasswordSheet> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return FormSheetShell(
-      title: widget.confirm ? 'Encrypt backup' : 'Decrypt backup',
-      subtitle: widget.confirm
-          ? 'Use a passphrase you will remember. It is not your PIN.'
-          : null,
+      title: widget.title,
+      subtitle: widget.subtitle,
       footer: FormSheetFooter(
         cta: widget.confirm ? 'Encrypt' : 'Decrypt',
         enabled: _ok,

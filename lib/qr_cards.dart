@@ -1,6 +1,6 @@
 // Part 3 — QR cards are phone-local images with a few labels. The picked image
-// is copied into app-private storage; only its path travels in a backup, like
-// the avatar photo. No QR is generated or decoded. The account number is what
+// is copied into app-private storage; the card record holds its path, and a
+// backup the user makes carries a copy. No QR is generated or decoded. The account number is what
 // the user typed: it stays on the phone (and in a backup), is never sent to
 // the computer page, and a card shows only its last four digits.
 import 'dart:convert';
@@ -117,8 +117,15 @@ typedef QrPicture = ({Uint8List image, Uint8List? original, QrFraming? framing})
 String encodeQrCards(Iterable<QrCard> cards) =>
     jsonEncode([for (final card in cards) card.toJson()]);
 
+/// A file of a card's picture, for a backup being written.
+typedef QrFile = ({String name, String path});
+
+/// One read from a backup file; [data] is base64.
+typedef BackupQrPicture = ({String name, String data});
+
 /// App-private image files, one PNG per card id. Bytes are never put in the
-/// database, sync payloads or JSON backups — only the path is.
+/// database or in sync payloads; a backup the user makes carries copies
+/// (`sync/backup_receipts.dart`).
 class QrCardStore {
   QrCardStore(this.root);
 
@@ -188,6 +195,83 @@ class QrCardStore {
       );
     } catch (_) {
       return null;
+    }
+  }
+
+  /// The pictures of [cards] with their originals and crops. One whose file is
+  /// gone is left out.
+  static List<QrFile> filesOf(Iterable<QrCard> cards) => [
+    if (!kIsWeb)
+      for (final card in cards)
+        if (card.imagePath.isNotEmpty)
+          for (final path in [
+            card.imagePath,
+            _originalPath(card.imagePath),
+            _framingPath(card.imagePath),
+          ])
+            if (File(path).existsSync()) (name: p.basename(path), path: path),
+  ];
+
+  static final _plainName = RegExp(r'^[A-Za-z0-9_-]+\.(png|json)$');
+
+  /// Where this phone keeps the picture of a card that came in a backup: the
+  /// path in the file is another phone's, and is not trusted.
+  QrCard adopt(QrCard card) {
+    if (card.imagePath.isEmpty) return card;
+    final name = card.imagePath.split(RegExp(r'[/\\]')).last;
+    return card.copyWith(
+      imagePath: _plainName.hasMatch(name) ? p.join(root.path, name) : '',
+    );
+  }
+
+  /// Writes the pictures of a backup that are not here yet and returns their
+  /// paths. Names are not trusted: nothing is written outside [root]. Never
+  /// throws: a picture that does not fit is left out.
+  Future<List<String>> restore(Iterable<BackupQrPicture> pictures) async {
+    if (kIsWeb) return const [];
+    final written = <String>[];
+    for (final picture in pictures) {
+      if (!_plainName.hasMatch(picture.name)) continue;
+      final file = File(p.join(root.path, picture.name));
+      if (await file.exists()) continue;
+      final Uint8List bytes;
+      try {
+        bytes = base64Decode(picture.data);
+      } on FormatException {
+        continue;
+      }
+      // Written aside first, so a full disk never leaves half a picture.
+      final part = File('${file.path}.part');
+      try {
+        await ensure();
+        await part.writeAsBytes(bytes, flush: true);
+        await part.rename(file.path);
+        written.add(file.path);
+      } on FileSystemException {
+        try {
+          await part.delete();
+        } on FileSystemException {
+          // It was never made.
+        }
+      }
+    }
+    return written;
+  }
+
+  /// Deletes those of [paths] that none of [cards] uses: pictures written for
+  /// an import that did not take their card.
+  static Future<void> removeUnused(
+    Iterable<String> paths,
+    Iterable<QrCard> cards,
+  ) async {
+    final used = {for (final f in filesOf(cards)) f.path};
+    for (final path in paths) {
+      if (used.contains(path)) continue;
+      try {
+        await File(path).delete();
+      } on FileSystemException {
+        // Already gone.
+      }
     }
   }
 

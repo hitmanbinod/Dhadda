@@ -56,10 +56,7 @@ void main() {
     await receipts.attach(id, [file.path]);
   }
 
-  Future<String> export(ExpenseStore store) => addReceiptsToBackup(
-    store.exportJson(),
-    {for (final t in store.transactions) t.id},
-  );
+  Future<String> export(ExpenseStore store) => backupText(store);
 
   tearDown(() async {
     ReceiptStore.debugOverride(null);
@@ -155,10 +152,8 @@ void main() {
     final id = await addEntry(a, 'Tea');
     await addPhoto(photos, id, 'one.jpg');
     final files = await photos.filesFor({id});
-    await expectLater(
-      addReceiptsToBackup(a.exportJson(), {id}, store: _Gone(photos.root, files)),
-      throwsA(isA<FileSystemException>()),
-    );
+    ReceiptStore.debugOverride(_Gone(photos.root, files));
+    await expectLater(export(a), throwsA(isA<FileSystemException>()));
   });
 
   test('a hostile file writes nothing outside its entry', () async {

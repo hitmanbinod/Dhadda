@@ -203,11 +203,18 @@ void main() {
     expect(dir.listSync(), hasLength(1));
 
     // Deleting a cropped card takes its original with it.
+    final plain = store.qrCards.single.imagePath;
     await open();
     await tester.tap(find.byKey(const Key('qr-zoom-in')));
     await tester.pump();
     await tester.tap(find.text('Save'));
-    await settle(() => dir.listSync().length == 3);
+    // Three files are there for a moment during the save too: old, new, original.
+    await settle(
+      () =>
+          store.qrCards.single.imagePath != plain &&
+          !File(plain).existsSync() &&
+          dir.listSync().length == 3,
+    );
     expect(dir.listSync(), hasLength(3));
     unawaited(store.deleteQrCard(store.qrCards.single.id));
     await settle(() => dir.listSync().isEmpty);

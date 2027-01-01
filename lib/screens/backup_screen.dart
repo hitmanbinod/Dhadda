@@ -81,18 +81,18 @@ class _BackupScreenState extends State<BackupScreen>
     AppSnackBar.show(context, msg);
   }
 
-  /// What an export holds: everything recorded and, while Include receipts is
-  /// on, the photos. Null when a photo could not be read (told).
+  /// What an export holds: everything recorded, with its pictures. Null when
+  /// one could not be read (told).
   Future<String?> _backupJson(ExpenseStore store) async {
-    final json = store.exportJson();
-    if (!store.backupReceipts) return json;
     try {
-      return await addReceiptsToBackup(json, {
-        for (final t in store.transactions) t.id,
-      });
+      return await backupText(store);
     } catch (_) {
-      _say('Could not add the receipts. Switch off Include receipts to '
-          'export without them.');
+      _say(
+        store.backupReceipts
+            ? 'Could not add the receipts. Switch off Include receipts to '
+                  'export without them.'
+            : 'Could not add the pictures. Try again.',
+      );
       return null;
     }
   }
@@ -116,6 +116,28 @@ class _BackupScreenState extends State<BackupScreen>
     } catch (_) {
       _say('Could not use that folder. Choose another.');
     }
+  }
+
+  /// On while the key is being made from the password, which takes a moment.
+  bool _encrypting = false;
+
+  Future<void> _encryptAutoBackups(ExpenseStore store) async {
+    final pw = await askBackupPassword(
+      context,
+      confirm: true,
+      title: 'Encrypt auto backups',
+      subtitle:
+          'You need this password to restore them. If you forget it, nobody '
+          'can open them.',
+    );
+    if (pw == null || !mounted) return;
+    setState(() => _encrypting = true);
+    try {
+      await autoBackup.encrypt(store, pw);
+    } catch (_) {
+      _say('Could not encrypt the backups. Nothing was changed.');
+    }
+    if (mounted) setState(() => _encrypting = false);
   }
 
   String _autoBackupStatus(BuildContext context) {
@@ -293,6 +315,21 @@ class _BackupScreenState extends State<BackupScreen>
             ? SettingsValue(autoBackup.folder)
             : const SettingsChevron(),
         onTap: () => _autoBackupFolder(store),
+      ),
+    if (autoBackup.on)
+      SettingsSwitchRow(
+        switchKey: const Key('settings-auto-backup-encrypt'),
+        icon: AppIcons.password,
+        title: 'Encrypt auto backups',
+        subtitle: autoBackup.encrypted || _encrypting
+            ? 'Your password opens them'
+            : 'Protect them with a password',
+        value: autoBackup.encrypted || _encrypting,
+        onChanged: (v) => _encrypting
+            ? null
+            : v
+            ? _encryptAutoBackups(store)
+            : autoBackup.stopEncrypting(),
       ),
   ];
 

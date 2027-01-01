@@ -360,6 +360,70 @@ class Group {
   );
 }
 
+/// The groups here with what a backup file adds to them: whole groups, and the
+/// people, expenses and payments a group here lacks. A record that is in both
+/// stays as it is here. [added] counts what came from the file.
+({List<Group> groups, int added}) mergeGroups(
+  List<Group> here,
+  List<Group> file,
+) {
+  var added = 0;
+  List<T> union<T>(List<T> mine, List<T> theirs, String Function(T) id) {
+    final seen = {for (final v in mine) id(v)};
+    final missing = [
+      for (final v in theirs)
+        if (id(v).isNotEmpty && seen.add(id(v))) v,
+    ];
+    added += missing.length;
+    return missing.isEmpty ? mine : [...mine, ...missing];
+  }
+
+  final out = [...here];
+  for (final g in file) {
+    if (g.id.isEmpty) continue;
+    final at = out.indexWhere((o) => o.id == g.id);
+    final mine = at < 0
+        ? Group(id: g.id, name: g.name, createdAt: g.createdAt, kind: g.kind)
+        : out[at];
+    final before = added;
+    final merged = mine.copyWith(
+      members: union(mine.members, g.members, (m) => m.id),
+      expenses: union(mine.expenses, g.expenses, (e) => e.id),
+      settlements: union(mine.settlements, g.settlements, (s) => s.id),
+    );
+    if (at >= 0) {
+      out[at] = merged;
+    } else {
+      // A new group is one change, whatever it holds.
+      added = before + 1;
+      out.add(merged);
+    }
+  }
+  return (groups: out, added: added);
+}
+
+/// The group types after an import. An empty list means the built-in ones.
+/// Every type in [used] (by a group) keeps its name and icon.
+List<GroupKind> mergeGroupKinds(
+  List<GroupKind> here,
+  List<GroupKind> file,
+  Set<String> used,
+) {
+  if (here.isEmpty && file.isEmpty) return here;
+  final out = [...(here.isEmpty ? file : here)];
+  for (final k in [
+    ...file,
+    for (final k in kDefaultGroupKinds)
+      if (used.contains(k.id)) k,
+  ]) {
+    if (out.any((o) => o.id == k.id)) continue;
+    // Other stays last unless it was moved.
+    final last = out.isNotEmpty && out.last.id == kGroupOther;
+    out.insert(last ? out.length - 1 : out.length, k);
+  }
+  return out;
+}
+
 /// Net balance per member: positive = others owe them, negative = they owe.
 Map<String, double> groupBalances(Group group) {
   final net = <String, double>{for (final m in group.members) m.id: 0.0};

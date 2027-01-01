@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Next version — not released yet
+## 1.19.0 — 2027-01-01 (Backups that hold everything)
 
 - If a change cannot be saved, for example because the phone is full, Dhadda says so and nothing is changed. Forms stay
   open to try again, and "Deleted" shows only when it is. Before, this could pass without a word.
@@ -13,6 +13,12 @@ Releases + F-Droid only.
 - A change made on the computer that the phone could not save is sent again later, not lost.
 - Fixed: after starting with an empty tracker because the data could not be opened, receipt photos were cleaned away.
   They stay now, so a later restore has them.
+- Fixed: Import backup left out groups and QR cards. Both come back now, with your group types. What is already on the
+  phone stays as it is; only what is missing is added.
+- Backups now hold the pictures of your QR cards and your profile photo, next to the receipts. Files made by older
+  versions do not have them.
+- Auto backup can have a password: Settings > Backup > Encrypt auto backups. Without the password nobody can open those
+  files, so keep it safe. Files from before stay readable until newer ones replace them.
 
 ## 1.18.1 — 2027-01-01 (Split a bill with anyone)
 

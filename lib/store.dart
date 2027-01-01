@@ -44,6 +44,13 @@ const int kDefaultAccent = 0xFF28638A;
 /// A copy Dhadda kept by itself: a database [file], or a backup's [json].
 typedef KeptCopy = ({DateTime when, String file, String json});
 
+/// The parts of a backup file that never sync.
+typedef _PhoneOnly = ({
+  List<Group> groups,
+  List<GroupKind> kinds,
+  List<QrCard> cards,
+});
+
 /// Local-first store. No backend, no account, no cost.
 ///
 /// Domain data (transactions, categories, loans, projects) persists in SQLite
@@ -1960,6 +1967,18 @@ class ExpenseStore extends ChangeNotifier {
     await cloudChangeHook?.call('settings', 'avatar', {
       'value': avatarSettingsValue(),
     });
+    notifyListeners();
+  }
+
+  /// The profile photo came back from a backup, at [path]. Only the finished
+  /// picture travels, so it is also what the editor starts from.
+  void adoptProfilePhoto(String path) {
+    avatarPhotoPath = path;
+    avatarPhotoOriginalPath = path;
+    avatarPhotoScale = 1;
+    avatarPhotoOffsetX = 0;
+    avatarPhotoOffsetY = 0;
+    _saveAll();
     notifyListeners();
   }
 
@@ -6059,6 +6078,7 @@ class ExpenseStore extends ChangeNotifier {
     if (!force && !r.isAfter(l)) {
       return 'Already up to date (this device is newer).';
     }
+    final fileCards = await _adoptQrCards(remote.qrCards);
     _pushBackup(exportJson());
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -6090,7 +6110,7 @@ class ExpenseStore extends ChangeNotifier {
     // Backups made before types could be edited carry none: keep these.
     if (remote.groupKinds.isNotEmpty) _groupKinds = [...remote.groupKinds];
     // Additive field: old backups carry no QR cards, so they restore empty.
-    qrCards = remote.qrCards;
+    qrCards = fileCards;
     final hadEntries = {for (final t in before.transactions) t.id};
     if (force) {
       // Explicit restore returns to the books chosen in the backup. Ambient
@@ -6300,6 +6320,12 @@ class ExpenseStore extends ChangeNotifier {
     return importSnapshotString(list[index], force: true);
   }
 
+  Future<List<QrCard>> _adoptQrCards(List<QrCard> cards) async {
+    if (cards.isEmpty) return cards;
+    final files = await QrCardStore.create();
+    return [for (final c in cards) files.adopt(c)];
+  }
+
   /// User-picked file import: v1 and v2 payloads both merge record-level,
   /// and records the file still contains come back even if this device had
   /// deleted them (file-restore UX). The old v1 path gated the whole file
@@ -6399,6 +6425,11 @@ class ExpenseStore extends ChangeNotifier {
     final merged = await _mergeAndApply(
       v1ToRev0Records(remote),
       dropTombstonesFor: drop,
+      file: (
+        groups: remote.groups,
+        kinds: remote.groupKinds,
+        cards: await _adoptQrCards(remote.qrCards),
+      ),
     );
     if (merged.error == null) await _adoptCaptures(remote.captures);
     return _importMerged(
@@ -7231,6 +7262,9 @@ class ExpenseStore extends ChangeNotifier {
   /// means the file holds a live record for the id, so the merge always
   /// adopts it and the result is applied (no memory/database divergence).
   ///
+  /// [file] is what only a backup file has, as these never sync: what is
+  /// missing here is added in the same write.
+  ///
   /// Held under the write lock: the merge is computed from in-memory state
   /// and then written as a wholesale replace, so it must not interleave with
   /// another writer (see [_serialized]).
@@ -7238,12 +7272,16 @@ class ExpenseStore extends ChangeNotifier {
   _mergeAndApply(
     List<SyncRecord> remote, {
     Set<String> dropTombstonesFor = const {},
-  }) => _serialized(() => _mergeAndApplyLocked(remote, dropTombstonesFor));
+    _PhoneOnly? file,
+  }) => _serialized(
+    () => _mergeAndApplyLocked(remote, dropTombstonesFor, file),
+  );
 
   Future<({bool changed, int adopted, int tombs, String? error})>
   _mergeAndApplyLocked(
     List<SyncRecord> remote,
     Set<String> dropTombstonesFor,
+    _PhoneOnly? file,
   ) async {
     final d = _domain;
     if (d == null) {
@@ -7269,7 +7307,14 @@ class ExpenseStore extends ChangeNotifier {
       localTombs: localTombs,
       remote: [for (final r in remote) _keepUnknownFields(r, local[r.key])],
     );
-    if (!result.changed) {
+    final fileGroups = mergeGroups(groups, file?.groups ?? const []);
+    final cardIds = {for (final c in qrCards) c.id};
+    final newCards = [
+      for (final c in file?.cards ?? const <QrCard>[])
+        if (c.id.isNotEmpty && cardIds.add(c.id)) c,
+    ];
+    final added = fileGroups.added + newCards.length;
+    if (!result.changed && added == 0) {
       return (changed: false, adopted: 0, tombs: 0, error: null);
     }
     final mat = _materializeMerge(result);
@@ -7282,7 +7327,19 @@ class ExpenseStore extends ChangeNotifier {
     final prevRevs = Map.of(_revs);
     final prevTombs = Map.of(_tombs);
     try {
-      await d.applyV2(data: mat.data, meta: mat.meta, tombs: mat.tombs);
+      final cards = [...qrCards, ...newCards];
+      await _atomic(d, () async {
+        await d.applyV2(data: mat.data, meta: mat.meta, tombs: mat.tombs);
+        if (fileGroups.added > 0) await d.saveGroups(fileGroups.groups);
+        if (newCards.isNotEmpty) await d.saveQrCards(cards);
+      });
+      if (fileGroups.added > 0) {
+        groups = fileGroups.groups;
+        _groupKinds = mergeGroupKinds(_groupKinds, file!.kinds, {
+          for (final g in groups) g.kind,
+        });
+      }
+      qrCards = cards;
       categories = mat.data.categories;
       accounts = mat.data.accounts.isEmpty
           ? defaultAccounts()
@@ -7314,7 +7371,7 @@ class ExpenseStore extends ChangeNotifier {
       _cleanReceiptsForRemoved(removedIds);
       return (
         changed: true,
-        adopted: result.adopted,
+        adopted: result.adopted + added,
         tombs: result.tombsChanged,
         error: null,
       );

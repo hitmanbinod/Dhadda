@@ -24,6 +24,11 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 
+/// What a password turns into, with the salt that made it: both base64. Auto
+/// backup keeps this instead of the password, which cannot be read back from
+/// it. The file carries the salt, so the password alone opens it anywhere.
+typedef BackupKey = ({String salt, String key});
+
 class BackupCrypto {
   static const format = 'dhadda-enc-backup';
   static const version = 1;
@@ -55,18 +60,26 @@ class BackupCrypto {
   }
 
   static Future<String> encrypt(String plaintext, String password) async {
+    final out = StringBuffer();
+    await encryptTo(
+      utf8.encode(plaintext),
+      await newKey(password),
+      out.write,
+    );
+    return out.toString();
+  }
+
+  static List<int> _random(int length) {
+    final rand = Random.secure();
+    return [for (var i = 0; i < length; i++) rand.nextInt(256)];
+  }
+
+  /// A key for [password] with a salt of its own.
+  static Future<BackupKey> newKey(String password) async {
     if (password.isEmpty) {
       throw ArgumentError('Backup password required.');
     }
-    final clear = utf8.encode(plaintext);
-    if (clear.length > _maxCipher) {
-      throw const FormatException(
-        'Too large to encrypt. Switch off Include receipts.',
-      );
-    }
-    final rand = Random.secure();
-    final salt = List<int>.generate(16, (_) => rand.nextInt(256));
-    final nonce = List<int>.generate(24, (_) => rand.nextInt(256));
+    final salt = _random(16);
     final key = await _derive(
       password,
       salt,
@@ -74,23 +87,48 @@ class BackupCrypto {
       t: kdfIterations,
       p: kdfParallelism,
     );
+    return (
+      salt: base64Encode(salt),
+      key: base64Encode(await key.extractBytes()),
+    );
+  }
+
+  /// Encrypts [clear] and hands the envelope to [write] in pieces, so a large
+  /// one is never held as text. A new nonce each time: [key] may be used again.
+  static Future<void> encryptTo(
+    List<int> clear,
+    BackupKey key,
+    void Function(String) write,
+  ) async {
+    if (clear.length > _maxCipher) {
+      throw const FormatException(
+        'Too large to encrypt. Switch off Include receipts.',
+      );
+    }
     final box = await Xchacha20.poly1305Aead().encrypt(
       clear,
-      secretKey: key,
-      nonce: nonce,
+      secretKey: SecretKey(base64Decode(key.key)),
+      nonce: _random(24),
     );
-    return jsonEncode({
+    final head = jsonEncode({
       'format': format,
       'v': version,
       'kdf': 'argon2id',
       'm': kdfMemory,
       't': kdfIterations,
       'p': kdfParallelism,
-      'salt': base64Encode(salt),
+      'salt': key.salt,
       'nonce': base64Encode(box.nonce),
-      'cipher': base64Encode(box.cipherText),
       'tag': base64Encode(box.mac.bytes),
     });
+    write('${head.substring(0, head.length - 1)},"cipher":"');
+    // Whole groups of three bytes, so the pieces join into one base64 text.
+    const piece = 3 << 18;
+    final cipher = box.cipherText;
+    for (var at = 0; at < cipher.length; at += piece) {
+      write(base64Encode(cipher.sublist(at, min(at + piece, cipher.length))));
+    }
+    write('"}');
   }
 
   /// Returns the cleartext snapshot JSON. Throws [FormatException] with a

@@ -3030,3 +3030,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
     warnings; tokens in sync; arm64 debug build passes. Not tried on a phone.
   - Next: a password for auto backup files, asked for by the owner. Picture made with the app's own widgets, waiting for a yes:
     `build/mocks/auto_backup_password` (not in git). The next release needs its version and What's new rows.
+
+## 2027-01-01 - Backups that hold everything, and a password for auto backups (1.19.0)
+- Branch: feat/capture
+- Done: Import backup now brings back groups and QR cards, in the same write as the entries. Backup files carry the pictures of QR cards and the profile photo beside the receipts. Settings, Backup has "Encrypt auto backups": the phone keeps the key made from the password, never the password, and today's file is written again encrypted at once. Version 1.19.0+25 and its What's new card, which also covers the safer saving of 8b805d7.
+- Found: `photo_crop_test` counted files before the deletion or the save had ended and failed in a busy full run; its waits now depend on what they wait for.
+- Gates: full suite in two halves passed except that one test, which passes since (also three runs at once); 117 affected tests passed on the final code; analyze no errors or warnings; tokens in sync. Debug build on an emulator: updated over old data, encrypted auto backup written, wrong password refused, app emptied and restored from the file with groups, QR card, profile photo and entries. Receipts in backups: by tests only.
+- Limits: files made before 1.19.0 have no QR or profile pictures. A forgotten backup password cannot be recovered.

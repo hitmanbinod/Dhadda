@@ -20,11 +20,11 @@ If you link one, your entries go to it over your own network.
 
 ## Camera and photos
 
-Used only when you scan a code or add a picture. Pictures stay on this phone, except receipts in a backup you export.
+Used only when you scan a code or add a picture. Pictures stay on this phone, except in a backup you make.
 
 ## Backups
 
-Files you export are yours to keep safe. Dhadda never uploads them. Auto backup, if you switch it on, saves to a folder you choose. Those files have no password, and they stay when you erase all data.
+Files you export are yours to keep safe. They hold your entries, receipts, QR cards and profile photo. Dhadda never uploads them. Auto backup, if you switch it on, saves to a folder you choose. Those files have no password unless you set one, and they stay when you erase all data.
 
 ## Statements
 

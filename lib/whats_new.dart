@@ -78,6 +78,20 @@ class WhatsNewPhone {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.19.0': [
+    WhatsNewItem(
+      title: 'Backups hold everything',
+      caption: 'Groups, QR cards and your photo come back too.',
+    ),
+    WhatsNewItem(
+      title: 'Lock your auto backups',
+      caption: 'Set a password in Settings, Backup.',
+    ),
+    WhatsNewItem(
+      title: 'Safer saving',
+      caption: 'You are told if a change could not be saved.',
+    ),
+  ],
   '1.18.1': [
     WhatsNewItem(
       title: 'Split a bill with anyone',
@@ -279,6 +293,12 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
+  // The Backup page, and what a backup now brings back.
+  '1.19.0': [
+    WhatsNewPhone(title: 'Groups', rows: 5),
+    WhatsNewPhone(title: 'Backup', rows: 5),
+    WhatsNewPhone(title: 'QR cards', rows: 5),
+  ],
   // Groups, a bill split with people, a group's people.
   '1.18.1': [
     WhatsNewPhone(title: 'Groups', rows: 5),

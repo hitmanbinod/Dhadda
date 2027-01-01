@@ -923,7 +923,14 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 
 - Backups: five rolling local snapshots, JSON export (Android's Save screen, `lib/sync/backup_save.dart` and
   `BackupBridge.kt`; History's CSV still opens the share sheet) and import (file picker), optional encrypted envelope, CSV export. Old backups remain
-  readable. Profile photos stay in app-private files; only paths are saved.
+  readable.
+- What never syncs is added by a file import itself (`_mergeAndApply(file:)`, `mergeGroups`, `mergeGroupKinds`): groups,
+  the people, expenses and payments a group lacks, group types and QR cards, in the same database write as the rest. A
+  record that is in both stays as it is on the phone.
+- Pictures in backups (`lib/sync/backup_receipts.dart`, `backupText`): QR cards as `qrPictures` (`{name, data}`, with the
+  original and the crop), the profile photo as `profilePhoto` (the finished picture only, so the editor then starts from
+  it). Always in both exports and auto backup; no switch. `QrCardStore.adopt` gives an imported card this phone's own
+  path: a path or name from a file is not trusted. Rolling local snapshots and sync carry no pictures.
 - Receipts in backups: Settings > Backup (its own page) > Include receipts (`backup_receipts_v1`,
   on by default, this phone only) adds the photos of existing entries to both
   exports, as a `receipts` list of `{entryId, name, data}` (base64) in the same
@@ -935,7 +942,10 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - Auto backup (`lib/sync/auto_backup.dart`, `BackupFolder.kt`): off by default,
   this phone only (`auto_backup_v1`). Saves on `hidden` when the fingerprint of
   the export (entries, receipt names) changed, as `dhadda-auto-<day>-<time>.json`,
-  not encrypted, in a folder picked with `ACTION_OPEN_DOCUMENT_TREE`. One file a
+  in a folder picked with `ACTION_OPEN_DOCUMENT_TREE`. Optional password ("Encrypt auto backups", off by default): the
+  same envelope as the encrypted export, named `….enc.json`. The phone keeps the key made from the password and its salt
+  in `auto_backup_v1`, never the password; each file has a new nonce and nothing readable is written to the cache.
+  Switching it on writes today's file again. One file a
   day, newest 7; a new file is written, checked and renamed before an older one
   goes, and only files on the app's own list are deleted. Never saves while the
   database could not be opened. Erase all data switches it off and leaves the files.

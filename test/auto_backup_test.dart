@@ -5,6 +5,7 @@ import 'package:expense/receipts.dart';
 import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/auto_backup.dart';
+import 'package:expense/sync/backup_crypto.dart';
 import 'package:expense/sync/backup_receipts.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -152,7 +153,7 @@ void main() {
     expect(saves, hasLength(2));
     final text = saves.last['text']! as String;
     // The same file as Export backup makes.
-    expect(text, await addReceiptsToBackup(store.exportJson(), {id}));
+    expect(text, await backupText(store));
     final parts = await splitBackup(text);
     expect(base64Decode(parts.receipts.single.data), [1, 2, 3]);
 
@@ -186,6 +187,80 @@ void main() {
     await autoBackup.save(store);
     expect(autoBackup.problem, isNull);
     expect(saves, hasLength(2));
+  });
+
+  test('with a password each file opens only with it', () async {
+    final store = await ready();
+    final id = await spend(store, 'चिया');
+    File('${root.path}/receipts/$id/one.jpg')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1, 2, 3]);
+    await autoBackup.chooseFolder(store);
+    expect(autoBackup.encrypted, isFalse);
+
+    // Today's readable file is replaced at once, though nothing changed.
+    await autoBackup.encrypt(store, 'हिमाल 1');
+    expect(saves, hasLength(2));
+    expect(saves.last['day'], saves.first['day']);
+    expect(saves.last['name'], endsWith('.enc.json'));
+    final locked = saves.last['text']! as String;
+    expect(BackupCrypto.isEncrypted(locked), isTrue);
+    expect(locked, isNot(contains(id)));
+    expect(
+      await BackupCrypto.decrypt(locked, 'हिमाल 1'),
+      await backupText(store),
+    );
+    await expectLater(
+      BackupCrypto.decrypt(locked, 'wrong'),
+      throwsFormatException,
+    );
+    noCopyLeft();
+
+    // Neither the password nor anything readable is kept, and it goes on
+    // after a restart without asking.
+    final kept = (await SharedPreferences.getInstance()).getString(
+      'auto_backup_v1',
+    )!;
+    expect(kept, isNot(contains('हिमाल')));
+    expect(store.exportJson(), isNot(contains('"salt"')));
+    autoBackup = AutoBackup();
+    await autoBackup.save(store);
+    expect(saves, hasLength(2));
+    await spend(store, 'Momo');
+    await autoBackup.save(store);
+    expect(saves, hasLength(3));
+    final next = saves.last['text']! as String;
+    expect(jsonDecode(next)['nonce'], isNot(jsonDecode(locked)['nonce']));
+    expect(await BackupCrypto.decrypt(next, 'हिमाल 1'), contains('Momo'));
+
+    // Off: nothing is written until the app is left again.
+    await autoBackup.stopEncrypting();
+    expect(saves, hasLength(3));
+    await autoBackup.save(store);
+    expect(saves.last['text'], await backupText(store));
+    expect(saves.last['name'], isNot(contains('.enc')));
+  });
+
+  test('a password set during a save leaves no readable file last', () async {
+    final store = await ready();
+    await autoBackup.chooseFolder(store);
+    await spend(store, 'One');
+    final plain = autoBackup.save(store);
+    await autoBackup.encrypt(store, 'pw');
+    await plain;
+    expect(autoBackup.saving, isFalse);
+    expect(BackupCrypto.isEncrypted(saves.last['text']! as String), isTrue);
+  });
+
+  test('Erase all data forgets the password too', () async {
+    final store = await ready();
+    await autoBackup.chooseFolder(store);
+    await autoBackup.encrypt(store, 'pw');
+    await store.eraseAll();
+    expect(autoBackup.encrypted, isFalse);
+    autoBackup = AutoBackup();
+    await autoBackup.check();
+    expect(autoBackup.encrypted, isFalse);
   });
 
   test('a missing folder or file is noticed without a change', () async {
@@ -274,6 +349,36 @@ void main() {
       expect(find.textContaining('Last backup today, '), findsOneWidget);
       expect(find.text('Backup folder'), findsOneWidget);
       expect(find.text('Dhadda'), findsWidgets);
+
+      // A password: asked twice, and the switch stays off when cancelled.
+      final lock = find.byKey(const Key('settings-auto-backup-encrypt'));
+      expect(find.text('Protect them with a password'), findsOneWidget);
+      await tester.tap(lock);
+      await settle();
+      expect(find.textContaining('nobody can open them'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle();
+      expect(autoBackup.encrypted, isFalse);
+      await tester.tap(lock);
+      await settle();
+      for (final field in ['first', 'second']) {
+        await tester.enterText(
+          find.byKey(Key('backup-password-$field')),
+          'himal',
+        );
+      }
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('backup-password-save')));
+      await settle(
+        () =>
+            autoBackup.encrypted &&
+            !autoBackup.saving &&
+            saves.last['name'].toString().endsWith('.enc.json'),
+      );
+      expect(find.text('Your password opens them'), findsOneWidget);
+      await tester.tap(lock);
+      await settle();
+      expect(autoBackup.encrypted, isFalse);
 
       found = 'gone';
       await tester.runAsync(autoBackup.check);
