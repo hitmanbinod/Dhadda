@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/looks.dart';
 import 'package:expense/theme/palette.dart';
@@ -178,6 +180,36 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text("What's new in 1.10"), findsNothing);
+  });
+
+  testWidgets('the glass comes in at one strength, on the same content', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('whats-new-done')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final title = find.text("What's new in 1.10");
+    final built = tester.widget(title);
+    final blurs = <ImageFilter?>{};
+    while (tester.binding.hasScheduledFrame) {
+      await tester.pump(const Duration(milliseconds: 16));
+      for (final blur in tester.widgetList<BackdropFilter>(
+        find.byType(BackdropFilter),
+      )) {
+        blurs.add(blur.filter);
+      }
+    }
+    expect(blurs, {
+      ImageFilter.blur(
+        sigmaX: DesignTokens.navBlur,
+        sigmaY: DesignTokens.navBlur,
+      ),
+    });
+    expect(tester.widget(title), same(built), reason: 'built once');
   });
 
   testWidgets('light glass is firmer than the bottom bar', (tester) async {

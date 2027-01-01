@@ -2979,4 +2979,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Every Software update state drawn in dark and light: the download bar's track vanished on light glass, so it is the text
     colour at the new `notice.trackAlpha` 0.14.
   - Mock and its throwaway test: `build/mocks/whats_new` (not in git).
-  - Not measured on the phone: run `integration_test/popup_perf_test.dart` if it ever feels slow.
+  - Made lighter at the owner's word: the blur no longer changes strength as it fades in, and the content is built once.
+    Redmi, Skia, 120 Hz, three runs of five open/close before and after: 38 to 23 dropped frames, slowest 1% of frames
+    13.5 to 9.6 ms raster, 115 to 117 fps. A plain sheet, unchanged: 9 dropped.
+  - Checks: full suite 2389 passed, 1 skipped; analyze no errors or warnings; tokens in sync; arm64 debug build passes.

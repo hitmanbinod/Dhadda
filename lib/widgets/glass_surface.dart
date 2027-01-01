@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter, lerpDouble;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
@@ -46,7 +47,7 @@ class GlassSurface extends StatefulWidget {
     required this.child,
     this.radius,
     this.clipBehavior = Clip.antiAlias,
-    this.hold = false,
+    this.hold,
   });
 
   /// Blur sigma at rest. Zero or less draws no blur at all.
@@ -66,8 +67,9 @@ class GlassSurface extends StatefulWidget {
   final BorderRadius? radius;
   final Clip clipBehavior;
 
-  /// Flat while true; the glass fades in once it turns false.
-  final bool hold;
+  /// Flat while true; the glass fades in once it turns false. Listened to, so
+  /// that a change redraws the glass alone and never rebuilds [child].
+  final ValueListenable<bool>? hold;
   final Widget child;
 
   @override
@@ -88,12 +90,23 @@ class _GlassSurfaceState extends State<GlassSurface>
   Duration _uncover = Duration.zero;
 
   bool get _busy =>
-      widget.hold || _covered || _activity?.moving.value == true;
+      widget.hold?.value == true ||
+      _covered ||
+      _activity?.moving.value == true;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.hold?.addListener(_onMoving);
+  }
 
   @override
   void didUpdateWidget(GlassSurface old) {
     super.didUpdateWidget(old);
-    if (old.hold != widget.hold) _onMoving();
+    if (old.hold == widget.hold) return;
+    old.hold?.removeListener(_onMoving);
+    widget.hold?.addListener(_onMoving);
+    _onMoving();
   }
 
   @override
@@ -110,7 +123,7 @@ class _GlassSurfaceState extends State<GlassSurface>
       _activity = activity;
       activity?.moving.addListener(_onMoving);
       _flat.value = _busy ? 1 : 0;
-    } else if (widget.hold) {
+    } else if (widget.hold?.value == true) {
       _flat.value = 1;
     }
     if (!_launched) {
@@ -155,6 +168,7 @@ class _GlassSurfaceState extends State<GlassSurface>
 
   @override
   void dispose() {
+    widget.hold?.removeListener(_onMoving);
     _activity?.moving.removeListener(_onMoving);
     _flat.dispose();
     super.dispose();
@@ -173,7 +187,13 @@ class _GlassSurfaceState extends State<GlassSurface>
           w.plainAlpha > w.glassAlpha ? w.plainAlpha : w.glassAlpha,
           flat,
         )!;
-        final sigma = w.blur * (1 - flat);
+        // An opaque flat fill hides the blur as it starts, so it needs no ramp:
+        // one strength is cheaper than a new one on every frame.
+        final sigma = w.plainAlpha < 1
+            ? w.blur * (1 - flat)
+            : flat < 1
+            ? w.blur
+            : 0.0;
         return Stack(
           fit: StackFit.passthrough,
           clipBehavior: Clip.none,

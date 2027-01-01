@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show PaintingContextCallback;
 
@@ -44,9 +45,9 @@ Future<T?> showNoticeCard<T>(
 class _CardMotion extends StatefulWidget {
   const _CardMotion({required this.builder});
 
-  /// Builds the card; true while it moves, when it must be solid: a picture
-  /// cannot hold the blur of what is behind it.
-  final Widget Function(bool moving) builder;
+  /// Builds the card, once. The listenable is true while it moves, when it must
+  /// be solid: a picture cannot hold the blur of what is behind it.
+  final Widget Function(ValueListenable<bool> moving) builder;
 
   @override
   State<_CardMotion> createState() => _CardMotionState();
@@ -55,7 +56,7 @@ class _CardMotion extends StatefulWidget {
 class _CardMotionState extends State<_CardMotion> {
   final SnapshotController _picture = SnapshotController();
   _CardMotionPainter? _painter;
-  bool _moving = false;
+  final ValueNotifier<bool> _moving = ValueNotifier(false);
 
   @override
   void didChangeDependencies() {
@@ -65,13 +66,11 @@ class _CardMotionState extends State<_CardMotion> {
     _release();
     _painter = _CardMotionPainter(route);
     route.addStatusListener(_onStatus);
-    _picture.allowSnapshotting = _moving = route.isAnimating;
+    _onStatus(route.status);
   }
 
-  void _onStatus(AnimationStatus status) {
-    if (status.isAnimating == _moving) return;
-    setState(() => _picture.allowSnapshotting = _moving = status.isAnimating);
-  }
+  void _onStatus(AnimationStatus status) =>
+      _picture.allowSnapshotting = _moving.value = status.isAnimating;
 
   void _release() {
     _painter?.route.removeStatusListener(_onStatus);
@@ -82,6 +81,7 @@ class _CardMotionState extends State<_CardMotion> {
   void dispose() {
     _release();
     _picture.dispose();
+    _moving.dispose();
     super.dispose();
   }
 

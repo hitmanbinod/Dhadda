@@ -729,7 +729,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   4.5:1 over the balance card in all eight themes; `glass.plainAlpha` 0.94 in light while its line is a problem in red. The
   progress bar's track is the text colour at `notice.trackAlpha` 0.14: `track` is lost on glass. Its
   scrim is `notice.scrimAlpha` 0.3, lighter than a sheet's 0.58, or the glass turns grey. Solid while it moves, then
-  the glass fades in over `motion.glassRestore`. Title 17/600, one 13sp line, an
+  the glass fades in over `motion.glassRestore`: the blur at full strength at once, hidden by the solid fill, and only
+  the fill fades; the content is not rebuilt. Title 17/600, one 13sp line, an
   optional 4dp progress bar, an optional hairline with a 12/600 label, picture, up to three title and
   caption pairs, then 48dp hairline-divided text buttons, the first bold. Large text scrolls the body; the
   buttons stay. Entrance `Motion.base` on `Easing.emphasizedDecelerate`: fade and scale from 0.94, as one
