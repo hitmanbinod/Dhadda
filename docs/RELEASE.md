@@ -160,6 +160,9 @@ gh release view vX.Y.Z --json isDraft,targetCommitish,assets -q ".isDraft, .targ
 gh release edit vX.Y.Z --draft=false --latest
 ```
 
+If only the `draft` job failed (GitHub sometimes answers 500), run `gh run rerun <run-id> --failed`: it reuses the
+tested files.
+
 Publishing makes the tag on the tested commit. Never push a `v*` tag by hand: the version would count as out, and its
 files would not be built.
 

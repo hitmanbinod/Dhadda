@@ -2987,3 +2987,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Before: the push ran tests, then the build (17 min), and the tag ran both again (20 min). Now one push to master tests and
     builds side by side and leaves the signed files in a draft release. After the owner's yes it is published in seconds.
   - Same tests, signer and version checks as before. `v*` tags are no longer pushed by hand; publishing makes them.
+- 2027-01-01 11:11, 1.18.0 (build 23) published at the owner's word, tag `v1.18.0` on `ba84c6f`:
+  - First release the new way: pushed 10:57, out 14 minutes later. GitHub answered 500 once while making the draft; rerunning
+    that step alone fixed it.
+  - Checked: every GitHub job passed, all 4 APKs match `SHA256SUMS` and `update.json`, the arm64 file has the release signer and
+    version code 23, and `releases/latest/download/update.json` names 1.18.0. The update itself not yet seen on a phone.
