@@ -3013,3 +3013,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
   - Checks: full suite 2361 passed, 1 skipped; one test ran on code edited meanwhile, and `sms_review_sheet_test` stood still
     until stopped. Both files and the split tests then passed on the final code (136). Analyze no errors or warnings.
   - The 1.18.1 draft of `07525ae` was held back at the owner's word, so both changes go out as one update.
+- 2027-01-01 22:34, 1.18.1 (build 24) published at the owner's word, tag `v1.18.1` on `61b6f2e`:
+  - Tried on the emulator before: a bill you paid, one someone else paid (Spent unchanged), undoing and redoing a split. Found and
+    fixed there: choosing the payer, date or group brought the keyboard back, also in the group expense form.
+  - Checked: every GitHub job passed, all files match `SHA256SUMS`, same signer as 1.18.0, version code 24, and
+    `releases/latest/download/update.json` names 1.18.1. The update itself not yet seen on a phone.
