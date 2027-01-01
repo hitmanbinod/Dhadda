@@ -771,6 +771,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
 - **Filters:** This month, Type, Category, Payment, Account, Event; Insights: Range, Type,
   Category, Payment, Account. Inactive labels "Type", "Category", "Payment", "Account"; menu
   rows "All types / categories / methods / accounts / events"; "Custom range".
+- **Search field:** `SearchField` (`lib/widgets/search_field.dart`), shared by History and "Add another app".
 - **History search row:** a 48dp round field; sort and clear are 48dp, the sort
   icon is `colors.accent` while the order is not newest first.
 - **History days** (2026-12-30): a day is one card, its title and net total as the first line,
@@ -1004,6 +1005,8 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   the phone stopped is said in the expense colour on the row and in Settings, value "Fix".
 - **App rows:** `SettingsSwitchRow` with `leading` (also on `SettingsRow`): the app's own icon at 28 in the 40dp tile, or
   its first letter. `titleMaxLines` 2.
+- **"Add another app":** `SearchField`, then "Sent a notification" and "All apps"; while searching, one card of matches. A
+  row stays where it is when switched on. Rows are `AppCardSegment`s, built as they scroll into view.
 - **"Access is still off":** the "Keep it working" sheet's look, with two numbered rows, a `note` each and "Open".
 - **"Spent or received?"** has the look of the own-accounts question card: "Spent" tinted, "Received" and "Not sure" neutral.
 - **Row icon as a button** (`AppListRow.onIconTap`): a 48dp target around the tile, nothing moves; TalkBack gets the

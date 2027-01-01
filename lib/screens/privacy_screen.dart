@@ -32,7 +32,8 @@ const kPrivacySections = <({String title, String body})>[
         'Android then shows Dhadda every app’s notifications, but of the other '
         'apps it keeps only the name. What it reads waits on this phone until '
         'you check it, then its text is deleted, after 90 days at the latest. '
-        'It is never sent anywhere.',
+        'To let you add any app, it lists the apps on this phone while you '
+        'choose, and does not keep the list. None of this is sent anywhere.',
   ),
   (
     title: 'Your computer',

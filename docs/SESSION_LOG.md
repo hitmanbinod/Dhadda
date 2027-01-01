@@ -2947,3 +2947,12 @@ Branch `feat/motion-foundation`, one session, separate commits:
     fixed 0.3 s wait for a file: alone it passed 3 of 4 runs here and 4 of 4 on the previous commit. Analyze no errors or
     warnings, tokens in sync, arm64 debug build passes. Screens compared with the mock in light and dark, drawn by tests.
   - Not checked: the new screens on a phone, with its real keyboard.
+- 2027-01-01, "Add another app" lists every app, and lists in notifications (4.2, 1.18.0):
+  - The owner asked why an app that is missing can't be added. The sheet now lists every app that can be opened, with a search.
+    Switching an app on also reads what it still shows. Privacy text and PLAY_STORE updated.
+  - Made-up notifications on the Redmi (details in PHASE4_CAPTURE_PLAN 4.2): caught, also after the app was swiped away. A list
+    titled "3 new messages" lost its payments; fixed.
+  - History's search field is now the shared `SearchField`.
+  - `photo_crop_test` and `auto_backup_test` waited a fixed time for a file and failed on a busy computer; they wait for the file.
+  - Checks: full suite in two halves, 2379 passed, 1 skipped; those two failed there and pass since. Analyze no errors or warnings,
+    tokens in sync.

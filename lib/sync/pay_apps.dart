@@ -78,6 +78,20 @@ class PayApps extends ChangeNotifier {
   bool stopped = false;
   List<PayApp> apps = const [];
 
+  /// Every app that can be opened, once [loadInstalled] has asked. Kept only
+  /// while the app runs.
+  List<PayApp> installed = const [];
+  final Map<String, Future<Uint8List?>> _icons = {};
+
+  /// [installed] and [apps] together, by name.
+  List<PayApp> get every =>
+      {
+        for (final a in installed) a.package: a,
+        for (final a in apps) a.package: a,
+      }.values.toList()..sort(
+        (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+      );
+
   /// Notices not to be dropped yet, because Undo can still bring them back.
   final Set<String> held = {};
 
@@ -186,9 +200,32 @@ class PayApps extends ChangeNotifier {
   Future<bool> openAutostart() async =>
       await _call<bool>('openAutostart') ?? false;
 
+  Future<void> loadInstalled() async {
+    final list = await _call<List<Object?>>('installed');
+    installed = [
+      for (final map in (list ?? const []).whereType<Map<Object?, Object?>>())
+        PayApp.fromMap(map),
+    ];
+    notifyListeners();
+  }
+
+  /// The list is not kept once the owner has picked.
+  void forgetInstalled() => installed = const [];
+
+  /// The app's own icon as a PNG, asked for once.
+  Future<Uint8List?> iconOf(PayApp app) =>
+      _icons[app.package] ??= app.icon != null
+      ? SynchronousFuture(app.icon)
+      : _call<Uint8List>('icon', {'package': app.package});
+
   Future<void> choose(String package, bool value) async {
+    final fresh = [
+      if (!apps.any((a) => a.package == package))
+        ...installed.where((a) => a.package == package),
+    ];
     apps = [
-      for (final a in apps) a.package == package ? a.withChosen(value) : a,
+      for (final a in [...apps, ...fresh])
+        a.package == package ? a.withChosen(value) : a,
     ];
     notifyListeners();
     await _call<void>('choose', {'package': package, 'on': value});
@@ -216,7 +253,8 @@ class PayApps extends ChangeNotifier {
     givingAccess = false;
     chosen = 0;
     stopped = false;
-    apps = const [];
+    apps = installed = const [];
+    _icons.clear();
     held.clear();
     notifyListeners();
   }
@@ -228,7 +266,8 @@ class PayApps extends ChangeNotifier {
     givingAccess = false;
     autostart = 'none';
     chosen = 0;
-    apps = const [];
+    apps = installed = const [];
+    _icons.clear();
     held.clear();
     _running = null;
     _again = false;

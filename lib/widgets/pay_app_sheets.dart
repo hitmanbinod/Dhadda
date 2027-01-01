@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../sync/pay_apps.dart';
@@ -5,17 +7,20 @@ import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
 import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
+import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import 'app_card.dart';
 import 'app_icon.dart';
 import 'form/form_sheet.dart';
 import 'form/sheet_style.dart';
+import 'search_field.dart';
 import 'settings_row.dart';
 
 /// The sheets of app notifications: which apps are read, and what the phone
 /// needs to keep reading them.
 
 Future<void> showPaymentAppsSheet(BuildContext context) =>
-    _show(context, const _AppsSheet(others: false));
+    _show(context, const _AppsSheet());
 
 Future<void> showKeepWorkingSheet(BuildContext context) =>
     _show(context, const _KeepSheet());
@@ -54,7 +59,6 @@ class _AppBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final icon = app.icon;
     final letter = Text(
       app.label.isEmpty ? '?' : app.label.characters.first,
       textScaler: TextScaler.noScaling,
@@ -68,84 +72,182 @@ class _AppBadge extends StatelessWidget {
         style: AppIconTiles.medium,
         tint: colors.accent,
         alwaysFilled: true,
-        child: icon == null
-            ? letter
-            : Image.memory(
-                icon,
-                width: 28,
-                height: 28,
-                cacheWidth: 96,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => letter,
-              ),
+        child: FutureBuilder(
+          future: payApps.iconOf(app),
+          initialData: app.icon,
+          builder: (context, got) => switch (got.data) {
+            final Uint8List icon when icon.isNotEmpty => Image.memory(
+              icon,
+              width: 28,
+              height: 28,
+              cacheWidth: 96,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => letter,
+            ),
+            _ => letter,
+          },
+        ),
       ),
     );
   }
 }
 
-/// "Payment apps", or with [others] "Add another app": a switch per app.
-class _AppsSheet extends StatelessWidget {
-  const _AppsSheet({required this.others});
+SettingsSwitchRow _switchRow(PayApp a) => SettingsSwitchRow(
+  switchKey: Key('pay-app-${a.package}'),
+  leading: _AppBadge(a),
+  title: a.label,
+  titleMaxLines: 2,
+  value: a.chosen,
+  onChanged: (on) {
+    Haptics.selection();
+    payApps.choose(a.package, on);
+  },
+);
 
-  final bool others;
+/// The payment apps Dhadda knows and any the owner added, with a switch each.
+class _AppsSheet extends StatelessWidget {
+  const _AppsSheet();
+
+  @override
+  Widget build(BuildContext context) => SettingsSwitchTheme(
+    child: ListenableBuilder(
+      listenable: payApps,
+      builder: (context, _) => FormSheetShell(
+        title: 'Payment apps',
+        subtitle: 'Dhadda reads payments only from the apps you switch on.',
+        footer: _done(context, 'pay-apps-done'),
+        children: [
+          SettingsCard(
+            children: [
+              for (final a in payApps.apps)
+                if (a.known || a.chosen) _switchRow(a),
+              SettingsRow(
+                key: const Key('pay-apps-add'),
+                icon: AppIcons.add,
+                title: 'Add another app',
+                titleMaxLines: 2,
+                trailing: const SettingsChevron(),
+                onTap: () => _show(context, const _AddSheet()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// "Add another app": every app on the phone, those that sent a notification
+/// first, with a search. Rows are built as they scroll into view.
+class _AddSheet extends StatefulWidget {
+  const _AddSheet();
+
+  @override
+  State<_AddSheet> createState() => _AddSheetState();
+}
+
+class _AddSheetState extends State<_AddSheet> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  /// As it was on opening, so that a row does not move when it is switched on.
+  final _seen = {
+    for (final a in payApps.apps)
+      if (a.seen && !a.known) a.package,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    payApps.loadInstalled();
+  }
+
+  @override
+  void dispose() {
+    payApps.forgetInstalled();
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _clear() => setState(_text.clear);
 
   @override
   Widget build(BuildContext context) => SettingsSwitchTheme(
     child: ListenableBuilder(
       listenable: payApps,
       builder: (context, _) {
-        final apps = [
-          for (final a in payApps.apps)
-            if (others ? !a.known && (a.seen || a.chosen) : a.known || a.chosen)
-              a,
+        final typed = _text.text.trim().toLowerCase();
+        final every = payApps.every;
+        final found = [
+          for (final a in every)
+            if (a.label.toLowerCase().contains(typed)) a,
         ];
-        return FormSheetShell(
-          title: others ? 'Add another app' : 'Payment apps',
-          subtitle: others
-              ? 'Apps that sent a notification since you gave access. Only '
-                    'their names are noted.'
-              : 'Dhadda reads payments only from the apps you switch on.',
-          footer: _done(context, others ? 'other-apps-done' : 'pay-apps-done'),
-          children: [
-            if (others && apps.isEmpty)
-              Text(
-                'No other app has sent a notification yet.',
-                style: AppType.body.copyWith(
-                  color: AppColors.of(context).textSecondary,
-                ),
-              )
-            else
-              SettingsCard(
-                children: [
-                  for (final a in apps)
-                    SettingsSwitchRow(
-                      switchKey: Key('pay-app-${a.package}'),
-                      leading: _AppBadge(a),
-                      title: a.label,
-                      titleMaxLines: 2,
-                      value: a.chosen,
-                      onChanged: (on) {
-                        Haptics.selection();
-                        payApps.choose(a.package, on);
-                      },
-                    ),
-                  if (!others)
-                    SettingsRow(
-                      key: const Key('pay-apps-add'),
-                      icon: AppIcons.add,
-                      title: 'Add another app',
-                      titleMaxLines: 2,
-                      trailing: const SettingsChevron(),
-                      onTap: () =>
-                          _show(context, const _AppsSheet(others: true)),
-                    ),
+        final first = [
+          for (final a in every)
+            if (_seen.contains(a.package)) a,
+        ];
+        final rest = [
+          for (final a in every)
+            if (!_seen.contains(a.package)) a,
+        ];
+        final rows = typed.isNotEmpty
+            ? [const SizedBox(height: Spacing.lg), ..._card(found)]
+            : [
+                if (first.isNotEmpty) ...[
+                  const SettingsSectionTitle('Sent a notification'),
+                  ..._card(first),
                 ],
+                if (rest.isNotEmpty) ...[
+                  const SettingsSectionTitle('All apps'),
+                  ..._card(rest),
+                ],
+              ];
+        return FormSheetShell(
+          title: 'Add another app',
+          subtitle:
+              'Any app on this phone. Dhadda reads only the ones you switch '
+              'on.',
+          footer: _done(context, 'other-apps-done'),
+          itemCount: rows.length,
+          itemBuilder: (context, i) => rows[i],
+          children: [
+            SearchField(
+              fieldKey: const Key('app-search'),
+              controller: _text,
+              focusNode: _focus,
+              hint: 'Search apps',
+              filled: _text.text.isNotEmpty,
+              onChanged: (_) => setState(() {}),
+              onClear: _clear,
+            ),
+            if (typed.isNotEmpty && found.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: Spacing.lg),
+                child: Text(
+                  'No app with that name.',
+                  style: AppType.body.copyWith(
+                    color: AppColors.of(context).textSecondary,
+                  ),
+                ),
               ),
           ],
         );
       },
     ),
   );
+
+  /// One card, a piece per row.
+  List<Widget> _card(List<PayApp> apps) => [
+    for (final (i, a) in apps.indexed)
+      AppCardSegment(
+        key: ValueKey(a.package),
+        first: i == 0,
+        last: i == apps.length - 1,
+        dividerIndent: kSettingsTextInset,
+        child: _switchRow(a),
+      ),
+  ];
 }
 
 /// Reads how things stand on opening, and again on the way back from the

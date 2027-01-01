@@ -32,6 +32,20 @@ object PaymentApps {
         null
     }
 
+    /**
+     * Every app that can be opened, by name. Asked for only while the owner
+     * picks one; the answer goes to that page and is not kept.
+     */
+    fun installed(c: Context): List<Map<String, String>> {
+        val pm = c.packageManager
+        val open = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(open, 0)
+            .map { it.activityInfo.applicationInfo }
+            .distinctBy { it.packageName }
+            .filter { it.packageName != c.packageName }
+            .map { mapOf("package" to it.packageName, "label" to it.loadLabel(pm).toString()) }
+    }
+
     fun icon(c: Context, pkg: String): ByteArray? = try {
         ByteArrayOutputStream().use { out ->
             c.packageManager.getApplicationIcon(pkg).toBitmap(ICON_PX, ICON_PX)
@@ -71,10 +85,19 @@ class PaymentAppsBridge(private val activity: Activity, private val channel: Met
             "status" -> answer(result) { status(app) }
             "agree" -> answer(result) { PaymentStore.agree(app); null }
             "apps" -> answer(result) { apps(app) }
+            "installed" -> answer(result) { PaymentApps.installed(app) }
+            "icon" -> {
+                val pkg = call.argument<String>("package").orEmpty()
+                answer(result) { PaymentApps.icon(app, pkg) }
+            }
             "choose" -> {
                 val pkg = call.argument<String>("package").orEmpty()
                 val on = call.argument<Boolean>("on") == true
-                answer(result) { if (pkg.isNotEmpty()) PaymentStore.choose(app, pkg, on); null }
+                answer(result) {
+                    if (pkg.isNotEmpty()) PaymentStore.choose(app, pkg, on)
+                    if (on) PaymentListener.readShowing(pkg)
+                    null
+                }
             }
             "waiting" -> answer(result) {
                 PaymentStore.waiting(app).map { n -> n.keys().asSequence().associateWith { n.get(it) } }

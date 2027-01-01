@@ -614,11 +614,15 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `dhadda_payapps`: agreed, chosen apps, seen names, at most 300 waiting notices for 90 days) and
   `PaymentAppsBridge.kt` (channel `expense/payapps`). The package is checked first: of an app that is not switched on only
   the name is noted. Skipped: group summaries, ongoing ones unless from a known payment app, text without a digit.
-  The same words again within 10 seconds are one payment. When only a list (`EXTRA_TEXT_LINES`) has the amounts, each
-  line that was not there last time is kept; only fingerprints of a list's lines are remembered. Nothing is logged.
+  The same words again within 10 seconds are one payment. From a list (`EXTRA_TEXT_LINES`) each line
+  that was not there last time is kept, and the notification's own text only if no line has the same numbers. Only
+  fingerprints of a list's lines are remembered. Nothing is logged.
 - **One unreadable message never stops a scan** (`_safely` in `sms_scan.dart`). Such a notice stays on the phone.
 - **Known payment apps** are in `PaymentStore.KNOWN` and, the same list, in the manifest's `<queries>`; a test compares
   them. `QUERY_ALL_PACKAGES` is never used.
+- **"Add another app"** lists `payApps.every`: what the phone answers to `installed` (apps with a launcher icon, seen through
+  an intent in `<queries>`) with the known, seen and chosen ones. Icons are asked for row by row (`icon`). Switching an app
+  on also reads what it still shows (`PaymentListener.readShowing`).
 - **Reconnecting** is `requestRebind` only. Switching the component off and on is avoided: newer Android versions may take
   the access away. The phone sends `changed` when the listener connects or stops. On Xiaomi it only comes back after a
   swipe with Autostart on.

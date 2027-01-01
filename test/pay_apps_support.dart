@@ -35,6 +35,9 @@ class FakePhone {
   final calls = <String>[];
   final dropped = <String>[];
   final apps = <Map<String, Object?>>[];
+
+  /// Every app that can be opened: package -> name.
+  final installed = <String, String>{};
   final waiting = <Map<String, Object?>>[];
 
   void app(
@@ -89,8 +92,16 @@ class FakePhone {
       case 'apps':
         return [for (final a in apps) Map<String, Object?>.of(a)];
       case 'choose':
-        apps.firstWhere((a) => a['package'] == args!['package'])['chosen'] =
-            args!['on'];
+        final package = args!['package']! as String;
+        if (!apps.any((a) => a['package'] == package)) {
+          app(package, installed[package]!, known: false);
+        }
+        apps.firstWhere((a) => a['package'] == package)['chosen'] = args['on'];
+      case 'installed':
+        return [
+          for (final MapEntry(:key, :value) in installed.entries)
+            {'package': key, 'label': value},
+        ];
       case 'waiting':
         return [for (final n in waiting) Map<String, Object?>.of(n)];
       case 'drop':

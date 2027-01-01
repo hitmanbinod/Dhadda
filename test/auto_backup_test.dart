@@ -108,7 +108,10 @@ void main() {
     expect(autoBackup.folder, 'Dhadda');
     expect(autoBackup.last, isNotNull);
     expect(saves, hasLength(1));
-    expect(saves.first['name'], matches(r'^dhadda-auto-\d{4}-\d\d-\d\d-\d{6}\.json$'));
+    expect(
+      saves.first['name'],
+      matches(r'^dhadda-auto-\d{4}-\d\d-\d\d-\d{6}\.json$'),
+    );
     expect(saves.first['day'], matches(r'^\d{4}-\d\d-\d\d$'));
     expect(saves.first['keep'], 7);
     expect(saves.first['text'], store.exportJson());
@@ -283,14 +286,20 @@ void main() {
 
       // Back on without asking for the folder again.
       await tester.tap(find.byKey(const Key('settings-auto-backup')));
-      await settle();
+      // Its save must be over, or the check below is skipped.
+      await settle(() => !autoBackup.saving);
       expect(calls.where((c) => c == 'pickFolder'), hasLength(1));
 
       // A problem also shows on the row in Settings.
       await tester.runAsync(autoBackup.check);
       await settle();
       await tester.tap(find.byKey(const Key('backup-back')));
-      await settle();
+      await settle(
+        () => find
+            .text('Folder not found. Choose it again.')
+            .evaluate()
+            .isNotEmpty,
+      );
       expect(find.byKey(const Key('settings-backup')), findsOneWidget);
       expect(find.text('Folder not found. Choose it again.'), findsOneWidget);
       expect(tester.takeException(), isNull);

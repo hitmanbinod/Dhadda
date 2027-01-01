@@ -12,7 +12,7 @@ Read only if you allow it, on this phone, to find payments. Whole messages are n
 
 ## Payment notifications
 
-Read only if you allow it, and only from the apps you switch on. Android then shows Dhadda every app’s notifications, but of the other apps it keeps only the name. What it reads waits on this phone until you check it, then its text is deleted, after 90 days at the latest. It is never sent anywhere.
+Read only if you allow it, and only from the apps you switch on. Android then shows Dhadda every app’s notifications, but of the other apps it keeps only the name. What it reads waits on this phone until you check it, then its text is deleted, after 90 days at the latest. To let you add any app, it lists the apps on this phone while you choose, and does not keep the list. None of this is sent anywhere.
 
 ## Your computer
 

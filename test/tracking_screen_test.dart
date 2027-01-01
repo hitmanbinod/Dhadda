@@ -4,6 +4,7 @@ import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/screens/tracking_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
+import 'package:expense/sync/pay_apps.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/palette.dart';
 import 'package:flutter/material.dart';
@@ -340,6 +341,66 @@ void main() {
     await tap(tester, 'pay-apps-add');
     await tap(tester, 'pay-app-com.example.bank');
     expect(phone.apps[3]['chosen'], isTrue);
+  });
+
+  testWidgets('Add another app lists every app and finds one by name', (
+    tester,
+  ) async {
+    final phone = twoApps()
+      ..app('com.example.chat', 'Chat', known: false, seen: true)
+      ..installed.addAll({
+        for (var i = 10; i < 99; i++) 'com.example.a$i': 'App $i',
+        'com.example.city': 'City Bank',
+        'com.example.nabil': 'Nabil Bank',
+        'com.example.chat': 'Chat',
+      });
+    await pump(tester);
+    await tap(tester, 'tracking-apps');
+    await tap(tester, 'pay-apps-add');
+    expect(find.text('Sent a notification'), findsOneWidget);
+    expect(find.text('All apps'), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
+    expect(find.text('App 10'), findsOneWidget);
+    // Rows are made as they scroll into view.
+    expect(find.text('Nabil Bank'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('app-search')), ' bank');
+    await tester.pumpAndSettle();
+    expect(find.text('All apps'), findsNothing);
+    expect(find.text('Chat'), findsNothing);
+    await tap(tester, 'pay-app-com.example.city');
+    expect(phone.apps.last['package'], 'com.example.city');
+    expect(phone.apps.last['chosen'], isTrue);
+    expect(find.text('Nabil Bank'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('app-search')), 'qqq');
+    await tester.pumpAndSettle();
+    expect(find.text('No app with that name.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    // Switched on, it stays where it was in the list.
+    expect(find.text('All apps'), findsOneWidget);
+    await tap(tester, 'other-apps-done');
+    expect(payApps.installed, isEmpty);
+    // Back in Payment apps it is listed with the rest.
+    expect(find.byKey(const Key('pay-app-com.example.city')), findsOneWidget);
+  });
+
+  testWidgets('Add another app fits 360dp at 2x text', (tester) async {
+    twoApps()
+      ..app('com.example.chat', 'Chat', known: false, seen: true)
+      ..installed['com.example.long'] = 'Siddhartha BankSmart International';
+    await pump(tester, size: const Size(360, 700), scale: 2);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tracking-apps')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tap(tester, 'tracking-apps');
+    await tester.ensureVisible(find.byKey(const Key('pay-apps-add')));
+    await tap(tester, 'pay-apps-add');
+    expect(find.byKey(const Key('app-search')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Keep it working opens the phone’s setting', (tester) async {

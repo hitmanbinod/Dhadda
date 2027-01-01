@@ -20,7 +20,6 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
-import '../theme/typography.dart';
 import '../widgets/account_icon.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_filter_chip.dart';
@@ -45,6 +44,7 @@ import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/pinned_strip.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/range_picker_dialog.dart';
+import '../widgets/search_field.dart';
 import '../widgets/stat_strip.dart';
 import '../widgets/tab_carry.dart';
 import '../widgets/top_bar_action.dart';
@@ -960,152 +960,46 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   // ---------- search + filters ----------
 
-  /// Between the search glyph and the text, with the 4dp the field adds: 12.
-  static const double _searchGlyphGap = 8;
-
-  Widget _searchField(AppColors colors) {
-    // The pill is painted behind a transparent text field of its size; the
-    // sort and clear buttons in it are 48dp targets.
-    return SizedBox(
-      height: DesignTokens.searchHeight,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ListenableBuilder(
-            listenable: _searchFocus,
-            builder: (context, _) {
-              final ringed = _searchFocus.hasFocus || _hasSearchText;
-              final shape = BorderRadius.circular(
-                DesignTokens.searchHeight / 2,
-              );
-              return SizedBox(
-                key: const Key('history-search-field'),
-                height: DesignTokens.searchHeight,
-                width: double.infinity,
-                child: DecoratedBox(
-                  // A small card: the theme's outline and lit top line, no
-                  // shadow; the accent ring while it is in use.
-                  decoration: ringed
-                      ? BoxDecoration(
-                          color: colors.card,
-                          borderRadius: shape,
-                          border: Border.all(color: colors.accent, width: 1.5),
-                        )
-                      : CardDecoration(
-                          fill: colors.card,
-                          edge: colors.cardEdge,
-                          gleam: colors.gleam,
-                          shadow: colors.cardShadow.withValues(alpha: 0),
-                          radius: shape,
-                        ),
-                ),
-              );
-            },
+  Widget _searchField(AppColors colors) => SearchField(
+    pillKey: const Key('history-search-field'),
+    fieldKey: const Key('history-search'),
+    controller: _searchCtrl,
+    focusNode: _searchFocus,
+    hint: 'Search',
+    filled: _hasSearchText,
+    onChanged: _onSearchChanged,
+    onClear: _clearQuery,
+    actions: [
+      IconButton(
+        key: _sortKey,
+        tooltip: 'Sort: ${_sortLabel(_sort)}',
+        onPressed: () => _openMenu(
+          _sortKey,
+          items: _sortItems,
+          selected: _sort,
+          onSelected: (value) {
+            Haptics.selection();
+            setState(() => _sort = value);
+          },
+        ),
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(
+          width: Sizes.minTap,
+          height: Sizes.minTap,
+        ),
+        // Accent while the order is not newest first, like the bar's search
+        // icon while a query is active.
+        icon: CarryTarget(
+          id: CarryTo.sort,
+          child: Icon(
+            AppIcons.sort,
+            size: DesignTokens.historySearchTrailingIcon,
+            color: _sort == 'newest' ? colors.textSecondary : colors.accent,
           ),
-          TextField(
-            key: const Key('history-search'),
-            controller: _searchCtrl,
-            focusNode: _searchFocus,
-            style: AppType.body.copyWith(
-              fontSize: DesignTokens.historySearchHintSize,
-              color: colors.textPrimary,
-            ),
-            textInputAction: TextInputAction.search,
-            onChanged: _onSearchChanged,
-            // With no outline border the decorator puts the text at the top
-            // of the 48dp row; centre it on the icons.
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(
-              hintText: 'Search',
-              hintStyle: AppType.body.copyWith(
-                fontSize: DesignTokens.historySearchHintSize,
-                color: colors.textSecondary,
-              ),
-              // The decorator ignores contentPadding.left when a prefix
-              // exists, so the glyph brings the field's edge and its own gap.
-              // Search, sort and clear share one 22dp size.
-              prefixIcon: Padding(
-                padding: const EdgeInsets.only(
-                  left: DesignTokens.historySearchPadding,
-                  right: _searchGlyphGap,
-                ),
-                child: Icon(
-                  AppIcons.search,
-                  size: DesignTokens.historySearchLeadingIcon,
-                  color: colors.textSecondary,
-                ),
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minHeight: Sizes.minTap,
-              ),
-              // Sort and clear are 48dp wide and tall.
-              suffixIcon: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    key: _sortKey,
-                    tooltip: 'Sort: ${_sortLabel(_sort)}',
-                    onPressed: () => _openMenu(
-                      _sortKey,
-                      items: _sortItems,
-                      selected: _sort,
-                      onSelected: (value) {
-                        Haptics.selection();
-                        setState(() => _sort = value);
-                      },
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: Sizes.minTap,
-                      height: Sizes.minTap,
-                    ),
-                    // Accent while the order is not newest first, like the
-                    // bar's search icon while a query is active.
-                    icon: CarryTarget(
-                      id: CarryTo.sort,
-                      child: Icon(
-                        AppIcons.sort,
-                        size: DesignTokens.historySearchTrailingIcon,
-                        color: _sort == 'newest'
-                            ? colors.textSecondary
-                            : colors.accent,
-                      ),
-                    ),
-                  ),
-                  if (_hasSearchText)
-                    IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: _clearQuery,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: Sizes.minTap,
-                        height: Sizes.minTap,
-                      ),
-                      icon: Icon(
-                        AppIcons.close,
-                        size: DesignTokens.historySearchTrailingIcon,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                ],
-              ),
-              suffixIconConstraints: const BoxConstraints(
-                minHeight: Sizes.minTap,
-              ),
-              isDense: true,
-              contentPadding: const EdgeInsets.only(
-                left: DesignTokens.historySearchPadding,
-                right: Spacing.sm,
-              ),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-            ),
-          ),
-        ],
+        ),
       ),
-    );
-  }
+    ],
+  );
 
   static String _sortLabel(String value) {
     for (final item in _sortItems) {
@@ -1202,10 +1096,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FilterClearChip(
-            count: _activeFilterCount,
-            onClear: _clearFilters,
-          ),
+          FilterClearChip(count: _activeFilterCount, onClear: _clearFilters),
           CarryTarget(id: CarryTo.date, child: _datePill(colors)),
           const SizedBox(width: AppFilterChip.gap),
           _pill(
@@ -1388,8 +1279,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     // for it from the start so the figures never shrink between taps.
     final widest = [
       ...range,
-      StatItem('Net', math.max(sums.$1, sums.$2), colors.barSpent,
-          negative: true),
+      StatItem(
+        'Net',
+        math.max(sums.$1, sums.$2),
+        colors.barSpent,
+        negative: true,
+      ),
     ];
 
     return RepaintBoundary(
@@ -1780,8 +1675,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final q = _query.toLowerCase();
     final inDateWindow = _dateWindow();
     // A named account is looked up in every book, whichever one Home is on.
-    final source =
-        _account != 'all' || _allBooksFrom == store.currentLedgerId
+    final source = _account != 'all' || _allBooksFrom == store.currentLedgerId
         ? store.transactions
         : store.ledgerTransactions;
     final list = source.where((t) {
@@ -2006,12 +1900,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   /// A day card's title, and at its end what the card's entries add up to. A
   /// day with one entry shows no total: it would only repeat the row.
-  Widget _dayHeader(
-    AppColors colors,
-    _DayGroup day,
-    bool hidden,
-    int index,
-  ) {
+  Widget _dayHeader(AppColors colors, _DayGroup day, bool hidden, int index) {
     final net = day.plain.fold<double>(
       0,
       (sum, t) => sum + (t.isExpense ? -t.amount : t.amount),
@@ -2037,29 +1926,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: CardHead(
             label,
             // Hidden while the pinned bar shows this very day.
-            trailing: total == null ? null : ListenableBuilder(
-              listenable: _focusChanged,
-              builder: (context, child) => AnimatedOpacity(
-                key: ValueKey('history-day-total-fade-${day.date}'),
-                opacity:
-                    !_selection.active &&
-                        _pinned.value &&
-                        _focusDay.value == index
-                    ? 0
-                    : 1,
-                duration: Motion.of(
-                  context,
-                  Duration(
-                    milliseconds: DesignTokens.motionDayTotalFade.round(),
+            trailing: total == null
+                ? null
+                : ListenableBuilder(
+                    listenable: _focusChanged,
+                    builder: (context, child) => AnimatedOpacity(
+                      key: ValueKey('history-day-total-fade-${day.date}'),
+                      opacity:
+                          !_selection.active &&
+                              _pinned.value &&
+                              _focusDay.value == index
+                          ? 0
+                          : 1,
+                      duration: Motion.of(
+                        context,
+                        Duration(
+                          milliseconds: DesignTokens.motionDayTotalFade.round(),
+                        ),
+                      ),
+                      child: child,
+                    ),
+                    child: CardHeadNote(
+                      total,
+                      key: ValueKey('history-day-total-${day.date}'),
+                    ),
                   ),
-                ),
-                child: child,
-              ),
-              child: CardHeadNote(
-                total,
-                key: ValueKey('history-day-total-${day.date}'),
-              ),
-            ),
           ),
         ),
       ),
@@ -2084,12 +1975,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _entryRow(
-    AppColors colors,
-    ExpenseStore store,
-    Txn txn,
-    bool last,
-  ) {
+  Widget _entryRow(AppColors colors, ExpenseStore store, Txn txn, bool last) {
     final selection = _selection;
     return SelectionBuilder<(bool, bool)>(
       key: ValueKey(txn.id),

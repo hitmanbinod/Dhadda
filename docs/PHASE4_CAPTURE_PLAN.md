@@ -161,8 +161,10 @@ app's style rather than captured.
 
 **Finding the apps without seeing every app.** Google Play treats the list of installed apps as
 personal data and restricts `QUERY_ALL_PACKAGES`, so it is not used. Known payment apps are named
-one by one in the manifest, which Android allows. "Add another app" lists apps that have sent a
-notification since access was given: name only, text unread. Proven in the trial.
+one by one in the manifest, which Android allows. "Add another app" lists every app that can be
+opened (a `MAIN`/`LAUNCHER` intent in `<queries>`, no permission), those that sent a notification
+first, with a search. Until 2027-01-01 it listed only apps that had sent one, so the first payment
+of any other app was missed.
 
 **Limits, to be said plainly**
 - Only payments made after it is switched on, and only apps that notify them.
@@ -250,7 +252,16 @@ script, and its name and noise checks are simplified there. Messages and script 
 | Notice that stays up | apps the user picked | known payment apps |
 | Tells you the moment a payment arrives | yes | **no**, needs the owner's word and a picture first |
 
-Read from code, not from running PennyWise. Still to do on a phone: the same test notifications sent to both apps.
+| Any installed app can be picked | yes | yes, and apps without an icon once they sent a notification |
+
+Read from code, not from running PennyWise. The same test notifications can't be sent to both apps from a computer: they
+come from Android's "Shell", which has no icon, so PennyWise can't be told to read it.
+
+**On the Redmi, 2027-01-01** (Dhadda Dev, 1.18.0 of `e7555d9`, made-up notifications): all 9 payments posted
+singly were stored; the same words twice at once, stored once; shop, amount and direction right in the review sheet; a
+declined payment left out and a one-time code deleted. How long storing takes was not measured. Swiped away with Autostart on, Android started the listener again at
+once and the next three were stored. Found there: a list titled "3 new messages" lost its payments, because of the digit in
+the title. Fixed the same day.
 
 **Google Play:** no rule or form for notification access was found on the policy pages (read
 2026-12-26); the general rules on explanation and consent apply. See `docs/PLAY_STORE.md`.

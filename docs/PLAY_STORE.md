@@ -43,7 +43,9 @@ needs no permission.
 Do not add `QUERY_ALL_PACKAGES` to find payment apps: Google Play treats the list of installed
 apps as personal data and
 [restricts that permission](https://support.google.com/googleplay/android-developer/answer/10158779).
-4.2 names the known payment apps in the manifest instead.
+4.2 names the known payment apps in the manifest and, for "Add another app", sees the apps that can be opened through a
+`MAIN`/`LAUNCHER` intent in `<queries>`. That needs no permission or form, but the list is still personal data under the
+user data rules: it is read only while the owner picks an app, not kept and never sent, and the privacy text says so.
 
 ## Installing outside an app store
 

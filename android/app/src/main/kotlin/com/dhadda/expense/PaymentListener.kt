@@ -24,11 +24,21 @@ class PaymentListener : NotificationListenerService() {
         var onChange: (() -> Unit)? = null
 
         private val main = Handler(Looper.getMainLooper())
+        private val number = Regex("""\d+""")
+
+        @Volatile
+        private var live: PaymentListener? = null
+
+        /** An app was just switched on: what it still shows counts too. */
+        fun readShowing(pkg: String) {
+            live?.run { guard { activeNotifications?.forEach { if (it.packageName == pkg) guard { handle(it) } } } }
+        }
 
         fun component(c: Context) = ComponentName(c, PaymentListener::class.java)
     }
 
     override fun onListenerConnected() {
+        live = this
         guard {
             // What came while the phone had it stopped is often still there.
             if (PaymentStore.agreed(this)) activeNotifications?.forEach { guard { handle(it) } }
@@ -38,11 +48,13 @@ class PaymentListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        live = null
         set(false)
         guard { requestRebind(component(this)) }
     }
 
     override fun onDestroy() {
+        live = null
         set(false)
         super.onDestroy()
     }
@@ -115,23 +127,29 @@ class PaymentListener : NotificationListenerService() {
         }
         val name = label.ifEmpty { PaymentStore.seen(this)[sbn.packageName].orEmpty() }
             .ifEmpty { sbn.packageName }
-        fun add(said: String, line: Int? = null) = PaymentStore.add(
+        // "3 new messages" and a list: what they say is in the list, one message
+        // a line. No digit, no amount.
+        val lines = n.extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty()
+            .mapNotNull { line -> line?.toString()?.takeIf { s -> s.any { it.isDigit() } } }
+        fun add(heading: String, said: String, line: Int? = null) = PaymentStore.add(
             this,
             sbn.packageName,
             name,
-            title,
+            heading,
             said,
             // Lines posted together still need an id each.
             sbn.postTime + (line ?: 0),
             once = line == null,
         )
-        // No digit, no amount. This also skips text Android has hidden.
-        if (title.any { it.isDigit() } || text.any { it.isDigit() }) return add(text)
-        // "3 new messages": what they say is in the list, one message a line.
-        val lines = n.extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty()
-            .mapNotNull { line -> line?.toString()?.takeIf { s -> s.any { it.isDigit() } } }
-        if (lines.isNotEmpty()) {
-            PaymentStore.newLines(this, sbn.packageName, sbn.key, lines).forEachIndexed { i, it -> add(it, i) }
-        }
+        fun numbers(s: String) = number.findAll(s).map { it.value }.toList()
+        val own = numbers(text).ifEmpty { numbers(title) }
+        // Nothing to add when a line has the same numbers. This also skips text
+        // Android has hidden.
+        if (own.isNotEmpty() && lines.none { numbers(it).containsAll(own) }) add(title, text)
+        if (lines.isEmpty()) return
+        // A count in the heading must not be taken for an amount.
+        val heading = if (title.any { it.isDigit() }) "" else title
+        PaymentStore.newLines(this, sbn.packageName, sbn.key, lines)
+            .forEachIndexed { i, it -> add(heading, it, i) }
     }
 }

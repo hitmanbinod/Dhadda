@@ -76,8 +76,10 @@ void main() {
     final picture = await tester.runAsync(_screenshot);
 
     // The store's own work runs on the test's clock, its files on the real one.
-    Future<void> settle() async {
-      for (var i = 0; i < 20; i++) {
+    // A busy computer can take long to write them: then wait for [done].
+    Future<void> settle([bool Function()? done]) async {
+      for (var i = 0; i < 400; i++) {
+        if (i >= 20 && (done == null || done())) break;
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 15)),
         );
@@ -136,7 +138,10 @@ void main() {
     expect(framing().dy, 0);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Save'));
-    await settle();
+    await settle(
+      () =>
+          store.qrCards.single.imagePath != first && !File(first).existsSync(),
+    );
     final cropped = store.qrCards.single.imagePath;
     expect(cropped, isNot(first));
     expect(File(first).existsSync(), isFalse);
@@ -161,7 +166,7 @@ void main() {
     }
     expect(framing().scale, 1);
     await tester.tap(find.text('Save'));
-    await settle();
+    await settle(() => dir.listSync().length == 1);
     expect(File(store.qrCards.single.imagePath).readAsBytesSync(), picture);
     // One picture is left: the cropped one, its original and its framing went.
     expect(dir.listSync(), hasLength(1));
@@ -171,10 +176,10 @@ void main() {
     await tester.tap(find.byKey(const Key('qr-zoom-in')));
     await tester.pump();
     await tester.tap(find.text('Save'));
-    await settle();
+    await settle(() => dir.listSync().length == 3);
     expect(dir.listSync(), hasLength(3));
     unawaited(store.deleteQrCard(store.qrCards.single.id));
-    await settle();
+    await settle(() => dir.listSync().isEmpty);
     expect(dir.listSync(), isEmpty);
   });
 }

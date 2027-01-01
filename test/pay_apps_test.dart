@@ -54,6 +54,29 @@ void main() {
     expect(phone.calls, isNot(contains('reconnect')));
   });
 
+  test('any installed app can be switched on', () async {
+    final phone = twoApps()
+      ..installed.addAll({
+        'com.f1soft.esewa': 'eSewa',
+        'com.example.zoo': 'zoo Bank',
+        'com.example.city': 'City Bank',
+      });
+    await payApps.refresh();
+    expect(payApps.every.map((a) => a.label), ['eSewa', 'Khalti']);
+    await payApps.loadInstalled();
+    expect(payApps.every.map((a) => a.label), [
+      'City Bank',
+      'eSewa',
+      'Khalti',
+      'zoo Bank',
+    ]);
+    expect(payApps.every[1].chosen, isTrue);
+    await payApps.choose('com.example.city', true);
+    expect(phone.apps.last['chosen'], isTrue);
+    expect(payApps.every.first.chosen, isTrue);
+    expect(payApps.chosen, 3);
+  });
+
   test('what waits comes back as notices', () async {
     twoApps().notice('n1', 'You paid Rs 5', date: DateTime(2026, 12, 1));
     final waiting = await payApps.waiting();
@@ -108,7 +131,8 @@ void main() {
     expect(ids, contains('com.f1soft.esewa'));
     expect(ids.toSet(), hasLength(ids.length));
     expect(all('<package android:name="([^"]+)"', manifest), ids);
-    // The list of every installed app is never asked for.
+    // Apps that can be opened are seen through an intent, not this permission.
+    expect(manifest, contains('android.intent.category.LAUNCHER'));
     expect(manifest, isNot(contains('QUERY_ALL_PACKAGES')));
   });
 
