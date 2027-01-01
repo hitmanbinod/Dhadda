@@ -1,6 +1,6 @@
 // Writes update.json for a release: its files with sizes and checksums, which is
 // how Dhadda finds an update, and what its What's new card says, so the version
-// people have now can show it before they update. CI runs it on a tag, once the
+// people have now can show it before they update. CI runs it for a new version, once the
 // release's APKs are beside it:
 //   dart run tool/update_manifest.dart <out-file> [version]
 // Fails when the version has no notes, the tag and the app disagree, or there

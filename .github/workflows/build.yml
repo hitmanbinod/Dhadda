@@ -1,17 +1,19 @@
-# Free CI: tests, a web compile check and an Android APK artifact on every push.
-# Push a tag like v1.3.1 to also cut a GitHub Release with SIGNED APKs (one for
-# every phone, one per phone type), update.json and SHA256SUMS. The app reads
-# that release to update itself: do not rename the files (docs/RELEASE.md 3.7).
+# Free CI on every push to master: tests, a web compile check and the APKs.
+# When pubspec.yaml holds a version that is not out yet, the same run also signs
+# the APKs (one for every phone, one per phone type) and puts them with
+# update.json and SHA256SUMS in a DRAFT release. Nobody sees a draft, phones
+# included: publishing it is the owner's decision and takes seconds
+# (docs/RELEASE.md 3.4). The app reads the published release to update itself:
+# do not rename the files (docs/RELEASE.md 3.7).
 # Unsigned (dev) APKs are never attached to releases.
-# Tag-release setup: add protected Actions secrets DHADDA_KEYSTORE_BASE64,
+# Setup: protected Actions secrets DHADDA_KEYSTORE_BASE64,
 # DHADDA_KEYSTORE_PASSWORD, DHADDA_KEY_ALIAS, DHADDA_KEY_PASSWORD (see
-# docs/RELEASE.md). No secrets are needed for non-tag builds.
+# docs/RELEASE.md). Builds of a version that is already out need no secrets.
 name: build
 
 on:
   push:
     branches: [main, master]
-    tags: ["v*"]
   workflow_dispatch:
 
 # Least privilege by default; jobs escalate only what they need.
@@ -25,7 +27,7 @@ concurrency:
 jobs:
   # Compile check only: the Flutter web build is not published (the owner
   # chose the phone-hosted webapp/ UI for computers, 2026-12-13). Analyze and
-  # tests run in the apk job.
+  # tests run in the test job.
   web:
     runs-on: ubuntu-latest
     steps:
@@ -40,16 +42,11 @@ jobs:
       - run: python scripts/sync_tokens.py
       - run: flutter build web --release --no-tree-shake-icons --pwa-strategy none
 
-  apk:
+  # Beside the apk job, not before it: a release needs both to pass.
+  test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -61,18 +58,52 @@ jobs:
       - run: python scripts/sync_tokens.py
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      # Tag builds expect maintainer signing secrets and produce a real
-      # release APK. A tag WITHOUT secrets fails here via the fail-closed
-      # Gradle check (never silently debug-signed) - see docs/RELEASE.md.
-      - name: Install Android signing keys (tag releases only)
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      # A version is out once its tag exists; publishing the draft makes the tag.
+      - name: Is this version out already?
+        id: version
+        run: |
+          tag="v$(sed -n 's/^version: \([0-9.]*\)+[0-9]*.*$/\1/p' pubspec.yaml)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::No version in pubspec.yaml"; exit 1; }
+          out=$(git ls-remote --tags origin "refs/tags/$tag")
+          new=false
+          if [[ -z "$out" && "$GITHUB_REF" == refs/heads/master ]]; then new=true; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          echo "$tag, new: $new"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.2"
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: python scripts/sync_tokens.py
+      # A new version expects maintainer signing secrets and produces a real
+      # release APK. WITHOUT secrets it fails here (never silently
+      # debug-signed) - see docs/RELEASE.md.
+      - name: Install Android signing keys (new versions only)
+        if: steps.version.outputs.new == 'true'
         env:
           DHADDA_KEYSTORE_BASE64: ${{ secrets.DHADDA_KEYSTORE_BASE64 }}
           DHADDA_KEYSTORE_PASSWORD: ${{ secrets.DHADDA_KEYSTORE_PASSWORD }}
           DHADDA_KEY_ALIAS: ${{ secrets.DHADDA_KEY_ALIAS }}
           DHADDA_KEY_PASSWORD: ${{ secrets.DHADDA_KEY_PASSWORD }}
         run: |
-          test -n "$DHADDA_KEYSTORE_BASE64" || { echo "::error::Tag build without signing secrets. Add DHADDA_KEYSTORE_* secrets per docs/RELEASE.md."; exit 1; }
+          test -n "$DHADDA_KEYSTORE_BASE64" || { echo "::error::New version without signing secrets. Add DHADDA_KEYSTORE_* secrets per docs/RELEASE.md."; exit 1; }
           # storeFile resolves relative to android/app/ (build.gradle.kts),
           # so the keystore written to android/ must be ../-relative —
           # same shape as the docs/RELEASE.md template.
@@ -81,12 +112,14 @@ jobs:
           printf 'storeFile=../dhadda-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$DHADDA_KEYSTORE_PASSWORD" "$DHADDA_KEY_ALIAS" "$DHADDA_KEY_PASSWORD" \
             > android/key.properties
-      # Non-tag builds are explicitly-marked dev artifacts for testing only.
+      # Other builds are explicitly-marked dev artifacts for testing only.
       # --split-debug-info keeps Dart symbol names out of the APK (~1.5 MB per
       # ABI); the symbols artifact decodes stack traces (`flutter symbolize`).
-      - name: Build release APK (signed on tags, dev-marked otherwise)
+      - name: Build release APK (signed for a new version, dev-marked otherwise)
+        env:
+          NEW: ${{ steps.version.outputs.new }}
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+          if [[ "$NEW" == true ]]; then
             flutter build apk --release --split-debug-info=build/symbols
           else
             DHADDA_ALLOW_UNSIGNED_RELEASE=1 flutter build apk --release --split-debug-info=build/symbols
@@ -97,16 +130,16 @@ jobs:
       # the release's What's new. All files share one version code, so a phone
       # can move between them. The checks stop a release that phones would
       # refuse, or that could never update itself again.
-      - name: Update files (tag releases only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Update files (new versions only)
+        if: steps.version.outputs.new == 'true'
         run: |
-          mv dist/app-release.apk "dist/dhadda-$GITHUB_REF_NAME.apk"
+          mv dist/app-release.apk "dist/dhadda-$TAG.apk"
           flutter build apk --release --split-per-abi --split-debug-info=build/symbols-split \
             --android-project-arg force-version-code-ignoring-abi=true
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            mv "build/app/outputs/flutter-apk/app-$abi-release.apk" "dist/dhadda-$GITHUB_REF_NAME-$abi.apk"
+            mv "build/app/outputs/flutter-apk/app-$abi-release.apk" "dist/dhadda-$TAG-$abi.apk"
           done
-          dart run tool/update_manifest.dart dist/update.json "$GITHUB_REF_NAME"
+          dart run tool/update_manifest.dart dist/update.json "$TAG"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           code=$(sed -n 's/^version: .*+\([0-9]*\).*$/\1/p' pubspec.yaml)
           for apk in dist/*.apk; do
@@ -120,6 +153,7 @@ jobs:
               || { echo "::error::$apk cannot update itself"; exit 1; }
           done
         env:
+          TAG: ${{ steps.version.outputs.tag }}
           # The public fingerprint of the release certificate (in every APK).
           DHADDA_CERT_SHA256: 9759a35674ee5e94c93aef6a7da4430a114cdccb738c600cefbb123de858d387
       - uses: actions/upload-artifact@v4
@@ -152,12 +186,18 @@ jobs:
       - run: python scripts/sync_tokens.py --check
       - run: flutter test test/app_filter_chip_test.dart test/form_batch2_visuals_test.dart test/form_visuals_test.dart test/history_rows_golden_test.dart
 
-  release:
-    needs: [apk, goldens]
-    if: startsWith(github.ref, 'refs/tags/v')
+  # Everything passed: the files wait in a draft for the owner's yes. A newer
+  # push replaces the draft; a release that is out is never touched.
+  draft:
+    needs: [test, apk, goldens, web]
+    if: needs.apk.outputs.new == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.apk.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -165,15 +205,13 @@ jobs:
           path: dist
       - run: |
           cd dist
-          test -f "dhadda-${{ github.ref_name }}.apk" && test -f update.json
+          test -f "dhadda-$TAG.apk" && test -f update.json
           sha256sum dhadda-*.apk update.json > SHA256SUMS
           cat SHA256SUMS
-      # Files are attached to a draft that is published once all are there, so
-      # no phone ever sees half a release.
-      - name: GitHub Release (signed APKs, update.json and checksums only)
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/dhadda-*.apk
-            dist/update.json
-            dist/SHA256SUMS
+      - name: Draft release (signed APKs, update.json and checksums only)
+        run: |
+          old=$(gh release list --limit 50 --json tagName,isDraft -q ".[] | select(.tagName == \"$TAG\") | .isDraft")
+          if grep -q false <<< "$old"; then echo "::error::$TAG is out already"; exit 1; fi
+          for _ in $old; do gh release delete "$TAG" --yes; done
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes "" \
+            dist/dhadda-*.apk dist/update.json dist/SHA256SUMS

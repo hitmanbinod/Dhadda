@@ -73,7 +73,7 @@ flutter test                       # expect: All tests passed!
 dart tool/build_embedded_web.dart --check
 ```
 
-Do not tag if any of these differ from CI. The last one proves the committed
+Do not push if any of these differ from CI. The last one proves the committed
 `assets/webapp/` bundle matches `pubspec.yaml`; if it fails, rebuild with
 `dart tool/build_embedded_web.dart` and commit the result.
 
@@ -124,7 +124,7 @@ means you can never update an existing GitHub install without a reinstall.
 ### 3.3 Add the four CI secrets
 
 Repository → Settings → Secrets and variables → Actions. All four are required
-for a tag build; the job fails closed without `DHADDA_KEYSTORE_BASE64`.
+for a new version; the job fails closed without `DHADDA_KEYSTORE_BASE64`.
 
 | Secret | Value |
 |---|---|
@@ -141,19 +141,27 @@ Produce the base64 payload on Windows (PowerShell, no trailing newline):
 
 On macOS/Linux: `base64 -i android/dhadda-release.jks | tr -d '\n'`
 
-### 3.4 Push, then tag
+### 3.4 Push, then publish the draft
 
 ```text
-git push origin master              # origin/master is behind; push this FIRST
-git tag v1.4.0
-git push origin v1.4.0              # push ONLY the tag
+git push origin HEAD:refs/heads/master
 ```
 
-Push `master` before tagging. A tag whose history is not on the default
-branch means the release's provenance is not reviewable from the repo.
+When `pubspec.yaml` holds a version without a tag, this one run tests the app and builds the signed files side by
+side. If everything passes, it puts them in a **draft** release: `dhadda-vX.Y.Z.apk` (every phone), one APK per phone
+type, `update.json` and `SHA256SUMS`. Nobody but the maintainer sees a draft, and phones are not offered it. Another
+push replaces it.
 
-Tag triggers the `release` job, which attaches `dhadda-v1.4.0.apk` (every phone), one APK per
-phone type, `update.json` and `SHA256SUMS`. The build is only signed if the four secrets exist.
+Publishing needs the owner's yes and takes seconds. First check that the draft is the newest push and has all 6 files:
+
+```text
+git rev-parse origin/master
+gh release view vX.Y.Z --json isDraft,targetCommitish,assets -q ".isDraft, .targetCommitish, (.assets[].name)"
+gh release edit vX.Y.Z --draft=false --latest
+```
+
+Publishing makes the tag on the tested commit. Never push a `v*` tag by hand: the version would count as out, and its
+files would not be built.
 
 ### 3.5 Verify the release
 
@@ -179,7 +187,7 @@ refuses to replace an app signed by a different key.
 
 Dhadda reads the latest GitHub release to update itself, so a release is also an update for everyone:
 
-- Tag `vX.Y.Z`, equal to `pubspec.yaml`. A pre-release or a draft is never offered.
+- Tag `vX.Y.Z`, equal to `pubspec.yaml` (CI names the draft after it). A pre-release or a draft is never offered.
 - File names stay `dhadda-vX.Y.Z.apk`, `dhadda-vX.Y.Z-<type>.apk` and `update.json`
   (`dart run tool/update_manifest.dart` writes it from `lib/whats_new.dart` and the APKs beside it, and fails
   without notes or without the all-phones APK).
@@ -210,7 +218,7 @@ Google Play builds must not carry the updater: an app bundle leaves it out by it
 ## 5. CI behavior (`.github/workflows/build.yml`)
 
 - Toolchain pinned (`flutter-version: 3.47.2`), `pub get --enforce-lockfile`,
-  analyze + tests in the `web` and `apk` jobs; `embedded-web` job gates the
+  analyze + tests in the `test` job, beside the `apk` job; `embedded-web` job gates the
   committed bundle via `--check`; the `apk` job rebuilds the bundle from source
   before building so APKs cannot embed stale web UI. Drift codegen
   (`dart run build_runner build --delete-conflicting-outputs`) runs before
@@ -221,9 +229,10 @@ Google Play builds must not carry the updater: an app bundle leaves it out by it
   comparison (`test/flutter_test_config.dart`; Linux draws text edges 1-8%
   differently) and a `goldens` job on `windows-latest` compares them. Set
   `DHADDA_STRICT_GOLDENS=1` to force the comparison elsewhere.
-- Releases happen only on `v*` tags: signed APK (maintainer secrets, fail-closed
-  without them) + `SHA256SUMS`, attached via the `release` job. Non-tag APKs are
-  unsigned dev artifacts for testing, never published.
+- A version without a tag gets signed APKs (maintainer secrets, fail-closed without
+  them) + `SHA256SUMS` in a draft release, via the `draft` job, once every other job
+  passed. A person publishes it. APKs of a version that is already out are unsigned
+  dev artifacts for testing, never published.
 - No cloud services, no analytics, no secrets in the repo. A git remote *is*
   configured (`origin`), so pushing a branch or tag and reading the run is the
   real proof — workflow changes are still validated first by inspection plus

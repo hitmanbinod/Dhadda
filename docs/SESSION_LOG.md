@@ -2983,3 +2983,7 @@ Branch `feat/motion-foundation`, one session, separate commits:
     Redmi, Skia, 120 Hz, three runs of five open/close before and after: 38 to 23 dropped frames, slowest 1% of frames
     13.5 to 9.6 ms raster, 115 to 117 fps. A plain sheet, unchanged: 9 dropped.
   - Checks: full suite 2389 passed, 1 skipped; analyze no errors or warnings; tokens in sync; arm64 debug build passes.
+- 2027-01-01, faster releases at the owner's word, from 1.18.0 on:
+  - Before: the push ran tests, then the build (17 min), and the tag ran both again (20 min). Now one push to master tests and
+    builds side by side and leaves the signed files in a draft release. After the owner's yes it is published in seconds.
+  - Same tests, signer and version checks as before. `v*` tags are no longer pushed by hand; publishing makes them.

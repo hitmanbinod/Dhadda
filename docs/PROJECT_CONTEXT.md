@@ -976,9 +976,11 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   `webapp/`, a different artifact. `tool/build_embedded_web.dart` has no CI
   caller now; F-Droid scanner metadata still needs a follow-up decision.
 - CI: `.github/workflows/build.yml` is the only workflow and runs on pushes to
-  `main`/`master` (and `v*` tags) plus manual dispatch. The `web` job builds and
-  deploys the Pages demo, the `apk` job builds the release APK and `release`
-  publishes signed tags. A clean export of this branch was simulated locally
+  `main`/`master` plus manual dispatch. `web` checks that the web build compiles,
+  `test` runs analyze and the tests, `goldens` compares the recorded images and `apk`
+  builds the release APKs, all side by side. For a version that has no tag yet the APKs
+  are signed and `draft` puts them in a hidden draft release; publishing it is the
+  owner's decision (docs/RELEASE.md 3.4). A clean export of this branch was simulated locally
   (`flutter pub get --enforce-lockfile`, `dart run build_runner build`,
   `flutter analyze --no-fatal-infos`, `flutter test`,
   `flutter build web --release --base-href /Dhadda/`): all steps passed after
