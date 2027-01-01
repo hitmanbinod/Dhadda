@@ -465,40 +465,42 @@ class GroupTransfer {
   });
 }
 
-/// Greedy simplification: repeatedly match the largest debtor to the largest
-/// creditor. Deterministic, so the same balances always yield the same list.
+/// Who pays whom to settle everyone, in at most one transfer fewer than there
+/// are people. Debtors and creditors are matched in member order, never by
+/// size: a payment towards one transfer then lowers that transfer alone and
+/// leaves everyone else's as it was. Listed largest first.
 List<GroupTransfer> simplifyDebts(Map<String, double> balances) {
-  final debtors = <String, double>{};
-  final creditors = <String, double>{};
-  for (final entry in balances.entries) {
-    if (entry.value <= kGroupEpsilon) {
-      if (entry.value < -kGroupEpsilon) debtors[entry.key] = -entry.value;
-    } else {
-      creditors[entry.key] = entry.value;
-    }
-  }
+  final debtors = [
+    for (final e in balances.entries)
+      if (e.value < -kGroupEpsilon) (id: e.key, amount: -e.value),
+  ];
+  final creditors = [
+    for (final e in balances.entries)
+      if (e.value > kGroupEpsilon) (id: e.key, amount: e.value),
+  ];
   final out = <GroupTransfer>[];
-  while (debtors.isNotEmpty && creditors.isNotEmpty) {
-    final from = debtors.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-    final to = creditors.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-    final amount = roundMoney(
-      debtors[from]! < creditors[to]! ? debtors[from]! : creditors[to]!,
+  var d = 0;
+  var c = 0;
+  var owed = debtors.isEmpty ? 0.0 : debtors.first.amount;
+  var due = creditors.isEmpty ? 0.0 : creditors.first.amount;
+  while (d < debtors.length && c < creditors.length) {
+    final amount = roundMoney(owed < due ? owed : due);
+    out.add(
+      GroupTransfer(from: debtors[d].id, to: creditors[c].id, amount: amount),
     );
-    out.add(GroupTransfer(from: from, to: to, amount: amount));
-    final dLeft = roundMoney(debtors[from]! - amount);
-    if (dLeft <= kGroupEpsilon) {
-      debtors.remove(from);
-    } else {
-      debtors[from] = dLeft;
-    }
-    final cLeft = roundMoney(creditors[to]! - amount);
-    if (cLeft <= kGroupEpsilon) {
-      creditors.remove(to);
-    } else {
-      creditors[to] = cLeft;
+    owed = roundMoney(owed - amount);
+    due = roundMoney(due - amount);
+    if (owed <= kGroupEpsilon && ++d < debtors.length) owed = debtors[d].amount;
+    if (due <= kGroupEpsilon && ++c < creditors.length) {
+      due = creditors[c].amount;
     }
   }
-  return out;
+  // Equal amounts keep their order, which List.sort alone does not promise.
+  final order = {for (final (i, t) in out.indexed) t: i};
+  return out..sort((a, b) {
+    final bySize = b.amount.compareTo(a.amount);
+    return bySize != 0 ? bySize : order[a]!.compareTo(order[b]!);
+  });
 }
 
 /// Equal split in paisa units. The remainder goes to the payer first, so

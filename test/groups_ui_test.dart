@@ -8,6 +8,7 @@ import 'package:expense/screens/new_group_screen.dart';
 import 'package:expense/screens/split_bill_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
+import 'package:expense/widgets/group_widgets.dart';
 import 'package:expense/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -415,12 +416,12 @@ void main() {
     // The page follows the store: the new balance and the payment show.
     expect(find.text('All settled up'), findsOneWidget);
     expect(find.byKey(Key('group-owes-$anaId')), findsNothing);
-    expect(find.text('Ana paid You'), findsOneWidget);
+    expect(find.text('Ana paid you'), findsOneWidget);
 
     final paymentId = store.groups.single.settlements.single.id;
     await store.deleteGroupSettlement(id, paymentId);
     await tester.pumpAndSettle();
-    expect(find.text('Ana paid You'), findsNothing);
+    expect(find.text('Ana paid you'), findsNothing);
     expect(find.byKey(Key('group-owes-$anaId')), findsOneWidget);
   });
 
@@ -788,6 +789,47 @@ void main() {
       [kYouMemberName, 'Ana', 'Dipa'],
     );
     expect(store.groups.single.members[1].id, anaId);
+  });
+
+  testWidgets('the name box stays above the keyboard as people are added', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 873);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 285);
+    addTearDown(tester.view.reset);
+    final store = await freshStore();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExpenseStore>.value(
+        value: store,
+        child: MaterialApp(
+          theme: AppTheme.build(const Color(0xFF009688), Brightness.light),
+          home: NewGroupScreen(store: store),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final input = find.byKey(const Key('group-member-input'));
+    for (final name in ['Ana', 'Bikash', 'Chet', 'Dipa']) {
+      await tester.enterText(input, name);
+      // Typed first, then Enter: typing alone also scrolls to the box.
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      // All of the box, not just its top edge.
+      final view = tester.getRect(
+        find.ancestor(of: input, matching: find.byType(Scrollable)).last,
+      );
+      expect(
+        tester.getRect(input).bottom,
+        lessThanOrEqualTo(view.bottom),
+        reason: 'after $name',
+      );
+    }
+    expect(
+      tester.getSize(find.widgetWithText(GroupRow, kYouMemberName)).height,
+      tester.getSize(find.widgetWithText(GroupRow, 'Ana')).height,
+    );
   });
 
   testWidgets('a group of one asks for people first', (tester) async {

@@ -2960,3 +2960,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
     group from creating to settling all work. Test entries removed.
   - GitHub's first run failed two tests: at 4 in the morning of the 1st their made-up entries left January almost empty.
     `synthetic` in `test_perf/ui_bench_test.dart` now always gives the current month at least 40 entries.
+- 2027-01-01, group screens tested on the Redmi (Dhadda Dev), four fixes, for 1.18.0 at the owner's word. Not pushed:
+  - Tested with a made-up group of four, since deleted: every way to split with the keyboard open, amounts that don't add
+    up, a changed total, part payments, settling everyone, owing money, Edit group, deleting. Totals right, no crash.
+  - Fixed: `simplifyDebts` matched the largest debtor to the largest creditor, so a part payment reshuffled who pays whom.
+    It matches in member order now: a payment lowers its own transfer only. Totals were always right.
+  - Fixed: the name box slid behind the keyboard after each added person; "Anish paid You"; a shorter "You" row.
+  - Left as is: Balances says "Paid 0" for someone who only paid people back, since it counts expenses. Back drops an
+    unsaved form without asking, like every form in the app.
+  - Checks: full suite 2383 passed, 1 skipped; analyze no errors or warnings; arm64 debug build passes; the new tests fail on
+    the old code; all four fixes seen on the phone.

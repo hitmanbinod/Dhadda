@@ -37,6 +37,7 @@ class GroupMembersCard extends StatefulWidget {
 
 class _GroupMembersCardState extends State<GroupMembersCard> {
   final _input = TextEditingController();
+  final _inputRow = GlobalKey();
 
   @override
   void dispose() {
@@ -50,6 +51,15 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
     widget.onAdd(name);
     _input.clear();
     widget.onTyped?.call('');
+    // The new row pushes the input down: keep it above the keyboard.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _inputRow.currentContext;
+      if (row == null || !row.mounted) return;
+      Scrollable.ensureVisible(
+        row,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
   }
 
   @override
@@ -59,6 +69,7 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
       children: [
         for (final member in widget.members) _row(member, colors),
         Padding(
+          key: _inputRow,
           padding: const EdgeInsets.fromLTRB(
             Spacing.cardInset,
             Spacing.xs,
@@ -122,7 +133,8 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
       ),
       title: member.name,
       trailing: member.id == kYouMemberId
-          ? null
+          // As tall as a remove button, so every row is the same height.
+          ? const SizedBox(height: Sizes.minTap)
           : IconButton(
               tooltip: 'Remove ${member.name}',
               onPressed: () => widget.onRemove(member.id),

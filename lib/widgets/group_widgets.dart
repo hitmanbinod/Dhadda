@@ -120,6 +120,11 @@ String groupPaysText(Group group, GroupTransfer t) => t.from == kYouMemberId
     : '${groupMemberLabel(group, t.from)} pays '
           '${t.to == kYouMemberId ? 'you' : groupMemberLabel(group, t.to)}';
 
+/// "Ana paid you", "You paid Ana", "Ana paid Bikash".
+String groupPaidText(Group group, GroupSettlement s) =>
+    '${groupMemberLabel(group, s.fromMemberId)} paid '
+    '${s.toMemberId == kYouMemberId ? 'you' : groupMemberLabel(group, s.toMemberId)}';
+
 /// A group page whose group was deleted while it was open.
 class GroupNotFound extends StatelessWidget {
   const GroupNotFound({super.key});

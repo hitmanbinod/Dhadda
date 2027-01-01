@@ -2,12 +2,14 @@
 // the guarded v8 -> v9 schema upgrade. VM-only for the SQLite case.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:expense/data/app_db.dart';
 import 'package:expense/data/domain_store.dart';
 import 'package:expense/data/drift_domain_store.dart';
 import 'package:expense/models.dart';
+import 'package:expense/money_math.dart';
 import 'package:expense/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -97,6 +99,33 @@ void main() {
         transfers.map((t) => '${t.from}->${t.to}:${t.amount}').toSet(),
         {'m2->$_you:10.0', 'm3->$_you:10.0'},
       );
+    });
+
+    test('a payment changes only the transfer it was for', () {
+      final random = Random(7);
+      Map<String, double> plan(Map<String, double> balances) => {
+        for (final t in simplifyDebts(balances))
+          '${t.from}->${t.to}': t.amount,
+      };
+      for (var round = 0; round < 300; round++) {
+        final n = 2 + random.nextInt(8);
+        final paisa = [for (var i = 0; i < n - 1; i++) random.nextInt(200001) - 100000];
+        paisa.add(-paisa.fold(0, (a, b) => a + b));
+        final balances = {
+          for (final (i, p) in paisa.indexed) 'm$i': roundMoney(p / 100),
+        };
+        final transfers = simplifyDebts(balances);
+        expect(transfers.length, lessThan(n));
+        if (transfers.isEmpty) continue;
+        final t = transfers[random.nextInt(transfers.length)];
+        final part = roundMoney(t.amount * random.nextDouble());
+        if (part < 0.02 || t.amount - part < 0.02) continue;
+        final before = plan(balances);
+        balances[t.from] = roundMoney(balances[t.from]! + part);
+        balances[t.to] = roundMoney(balances[t.to]! - part);
+        before['${t.from}->${t.to}'] = roundMoney(t.amount - part);
+        expect(plan(balances), before);
+      }
     });
 
     test('a settled group reports no transfers', () {

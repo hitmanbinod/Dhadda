@@ -193,7 +193,7 @@ class _GroupExpenseScreenState extends State<GroupExpenseScreen> {
                           ),
                         ),
                         Text(
-                          'Paid by ${groupMemberLabel(group, expense.paidByMemberId)}',
+                          'Paid by ${expense.paidByMemberId == kYouMemberId ? 'you' : groupMemberLabel(group, expense.paidByMemberId)}',
                           textAlign: TextAlign.center,
                           style: AppType.caption.copyWith(
                             color: colors.textSecondary,

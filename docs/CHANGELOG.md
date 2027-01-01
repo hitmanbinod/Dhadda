@@ -18,6 +18,8 @@ Releases + F-Droid only.
   what others owe you before you save.
 - Groups: when you split by amount or percent, type only the parts you know. Anyone left blank shares the rest equally.
 - Groups: Settle opens one small sheet, already filled in.
+- Groups: when someone pays back a part, only their own amount goes down. Before, the app could also change what the
+  others owe and to whom. The totals were right either way.
 - Groups: the + button in Ledger > Groups adds a group expense or a new group. People are added and removed in Edit group.
 - QR cards: crop the picture. Zoom in and drag so that only the code shows, on a new card or one you already have. The
   whole picture is kept, so you can change the crop later.

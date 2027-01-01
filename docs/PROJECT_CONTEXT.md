@@ -374,7 +374,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   icon, and types can be added, edited, deleted and reordered like categories;
   new names can be tapped from other groups, creating one opens it, and
   a group with nothing recorded counts as active; group page = your balance with up to three people you settle with,
-  each with Settle, and "All balances" (`group_balances_screen.dart`: totals, the fewest payments, everyone, "Record
+  each with Settle, and "All balances" (`group_balances_screen.dart`: totals, who pays whom (`simplifyDebts`:
+  matched in member order, so a payment changes only its own transfer), everyone, "Record
   another payment"), then Expenses by month (tap for details with Edit/Delete) and a pinned Add expense; three dots:
   share, edit, delete with Undo; people are changed in Edit group and only on Save, and someone with expenses or payments
   stays (`groupMemberInUse`); expenses carry a date and an optional category; payments (`widgets/group_settle_sheet.dart`)

@@ -107,9 +107,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final ok = await showDeleteConfirm(
       context,
       title: 'Delete payment',
-      body:
-          '${groupMemberLabel(group, s.fromMemberId)} paid '
-          '${groupMemberLabel(group, s.toMemberId)} ${widget.store.showMoney(s.amount)}',
+      body: '${groupPaidText(group, s)} ${widget.store.showMoney(s.amount)}',
     );
     if (!ok || !mounted) return;
     await deleteGroupPaymentWithUndo(context, widget.store, group, s);
@@ -430,9 +428,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       onTap: () => _paymentMenu(group, s),
       titleLines: 2,
       leading: groupIconTile(AppIcons.loan, colors.accent),
-      title:
-          '${groupMemberLabel(group, s.fromMemberId)} paid '
-          '${groupMemberLabel(group, s.toMemberId)}',
+      title: groupPaidText(group, s),
       subtitle: [s.note.isEmpty ? 'Payment' : s.note, date].join(' · '),
       trailing: GroupRowAmount(
         amount: widget.store.showMoney(s.amount),
