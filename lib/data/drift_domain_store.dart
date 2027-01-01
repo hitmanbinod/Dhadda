@@ -38,14 +38,14 @@ class DriftDomainStore implements DomainStore {
   /// Opens the app-private database file. Throws when SQLite is unavailable;
   /// callers fall back to the prefs backend and retry later.
   static Future<DriftDomainStore> open() async {
-    // Safety copies before any schema upgrade; both are one-time and best
-    // effort. The migration itself is inside a single Drift transaction.
-    await backupDatabaseBeforeMigration();
-    await backupDatabaseBeforeLedgerMigration();
+    await backupDatabaseBeforeUpgrade(AppDb.dbSchemaVersion);
     return DriftDomainStore(AppDb(openDbConnection()));
   }
 
   Future<T> _tx<T>(Future<T> Function() work) => db.transaction(work);
+
+  /// Everything [work] writes is kept, or none of it.
+  Future<void> atomic(Future<void> Function() work) => _tx(work);
 
   /// Rewrites the file, so deleted rows do not linger in it.
   Future<void> compact() => db.customStatement('VACUUM');

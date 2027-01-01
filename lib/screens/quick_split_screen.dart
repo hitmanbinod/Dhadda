@@ -194,13 +194,12 @@ class _QuickSplitScreenState extends State<QuickSplitScreen> {
       );
     }
     final what = title.isNotEmpty ? title : _category?.name;
-    await store.addBorrow(
+    return store.addBorrow(
       person: _members.firstWhere((m) => m.id == _payerId).name,
       amount: _shares[kYouMemberId]!,
       date: _date,
       note: what == null ? 'Split' : 'Split · $what',
     );
-    return true;
   }
 
   @override

@@ -144,6 +144,7 @@ Future<String?> createCategory(
   );
   if (choice == null || choice.name.isEmpty || !context.mounted) return null;
   final id = await store.addCategory(choice.name.trim(), type: type);
+  if (id.isEmpty) return null;
   final isEmoji =
       choice.iconType == kAccountIconTypeEmoji && choice.iconValue.isNotEmpty;
   if (isEmoji) {

@@ -92,7 +92,7 @@ Future<void> confirmDeleteTxn(
 /// first asks whether its lent-out loans are kept or deleted with it; Undo
 /// restores both. [beforeDelete] runs once the choice is made, just before
 /// the delete (Entry details closes itself there). Returns false when the
-/// owner cancelled.
+/// owner cancelled or it could not be saved.
 Future<bool> deleteWithUndo(
   BuildContext context,
   ExpenseStore store,
@@ -103,25 +103,21 @@ Future<bool> deleteWithUndo(
   final loans = store.splitsOf(txn.id);
   if (loans.isEmpty) {
     beforeDelete?.call();
-    await store.deleteTransaction(txn.id);
+    if (!await store.deleteTransaction(txn.id)) return false;
     showDeletedSnack(store, txn, messenger);
     return true;
   }
   final deleteLoans = await _askSplitLoans(context, loans);
   if (deleteLoans == null) return false;
   beforeDelete?.call();
-  final done = await store.deleteTransactionWithSplits(
-    txn.id,
-    deleteLoans: deleteLoans,
+  final done = await store.deleteEntries([txn.id], deleteLoans: deleteLoans);
+  if (done == null) return false;
+  showDeletedSnack(
+    store,
+    txn,
+    messenger,
+    onUndo: () => store.restoreEntries(done),
   );
-  if (done != null) {
-    showDeletedSnack(
-      store,
-      txn,
-      messenger,
-      onUndo: () => store.restoreSplitDeletion(done),
-    );
-  }
   return true;
 }
 
@@ -266,7 +262,9 @@ Future<void> _cleanDeletedReceipts(String id) async {
 
 // Every other delete follows the same shape: remember what is about to go,
 // delete it, offer Undo. The messenger is read first, since the widget that
-// asked for the delete is often gone by the time it finishes.
+// asked for the delete is often gone by the time it finishes. A delete that
+// could not be saved says nothing here: the shell tells it, and an Undo would
+// take the pictures of something that is still there once it leaves.
 
 String _named(String name, String kind) =>
     name.trim().isEmpty ? '$kind deleted' : '${name.trim()} deleted';
@@ -293,14 +291,14 @@ Future<void> deleteCategoryWithUndo(
     messenger,
     _named(category.name, 'Category'),
     onUndo: () async {
-      await store.restoreCategory(
+      final back = await store.restoreCategory(
         category,
         index: index,
         entryIds: entries,
         billIds: bills,
         emoji: emoji,
       );
-      onRestored?.call();
+      if (back) onRestored?.call();
     },
   );
 }
@@ -314,7 +312,7 @@ Future<void> removeBudgetWithUndo(
 }) async {
   final old = store.budgetFor(category.id, ledgerId: ledgerId);
   if (old <= 0) return;
-  await store.setBudget(category.id, 0, ledgerId: ledgerId);
+  if (!await store.setBudget(category.id, 0, ledgerId: ledgerId)) return;
   _deletedSnack(
     messenger,
     '${category.name.trim()} budget removed',
@@ -329,7 +327,7 @@ Future<void> removeMonthlyLimitWithUndo(
 }) async {
   final old = store.monthlyLimitOf(ledgerId);
   if (old <= 0) return;
-  await store.setMonthlyLimit(0, ledgerId: ledgerId);
+  if (!await store.setMonthlyLimit(0, ledgerId: ledgerId)) return;
   _deletedSnack(
     messenger,
     'Monthly limit removed',
@@ -364,7 +362,7 @@ Future<void> deleteEventWithUndo(
     for (final t in store.transactions)
       if (t.projectId == id) t.id,
   };
-  await store.deleteProject(id);
+  if (!await store.deleteProject(id)) return;
   _deletedSnack(
     messenger,
     _named(project.name, 'Event'),
@@ -441,7 +439,7 @@ Future<void> deleteLoanWithUndo(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final index = store.loans.indexWhere((l) => l.id == loan.id);
-  await store.deleteLoan(loan.id);
+  if (!await store.deleteLoan(loan.id)) return;
   _deletedSnack(
     messenger,
     loan.person.trim().isEmpty ? 'Loan deleted' : '${loan.person} loan deleted',
@@ -460,7 +458,7 @@ Future<void> deleteGoalWithUndo(
   // The stored goal: it may be newer than the caller's copy.
   final stored = store.goals[index];
   final moves = store.movesOf(stored.id);
-  await store.deleteGoal(stored.id);
+  if (!await store.deleteGoal(stored.id)) return;
   _deletedSnack(
     messenger,
     _named(stored.name, 'Goal'),
@@ -475,7 +473,9 @@ Future<void> deleteGoalMoveWithUndo(
   ExpenseStore store,
   GoalMove move,
 ) async {
+  final failures = store.saveFailures.value;
   if (!await store.deleteGoalMove(move.id)) {
+    if (store.saveFailures.value != failures) return;
     AppSnackBar.showOn(
       messenger,
       "Can't delete this. Some of it was already taken out.",
@@ -499,7 +499,7 @@ Future<void> deleteBillWithUndo(
   if (index < 0) return;
   // The stored bill: its skips may be newer than the caller's copy.
   final stored = store.bills[index];
-  await store.deleteBill(stored.id);
+  if (!await store.deleteBill(stored.id)) return;
   _deletedSnack(
     messenger,
     _named(stored.name, 'Bill'),
@@ -515,7 +515,7 @@ Future<void> deleteGroupExpenseWithUndo(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final index = group.expenses.indexWhere((e) => e.id == expense.id);
-  await store.deleteGroupExpense(group.id, expense.id);
+  if (!await store.deleteGroupExpense(group.id, expense.id)) return;
   _deletedSnack(
     messenger,
     _named(expense.title, 'Expense'),
@@ -532,7 +532,7 @@ Future<void> deleteGroupPaymentWithUndo(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final index = group.settlements.indexWhere((s) => s.id == settlement.id);
-  await store.deleteGroupSettlement(group.id, settlement.id);
+  if (!await store.deleteGroupSettlement(group.id, settlement.id)) return;
   _deletedSnack(
     messenger,
     'Payment deleted',
@@ -548,7 +548,7 @@ Future<void> deleteGroupWithUndo(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final index = store.groups.indexWhere((g) => g.id == group.id);
-  await store.deleteGroup(group.id);
+  if (!await store.deleteGroup(group.id)) return;
   _deletedSnack(
     messenger,
     _named(group.name, 'Group'),
@@ -563,7 +563,7 @@ Future<void> deleteQrCardWithUndo(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final index = store.qrCards.indexWhere((c) => c.id == card.id);
-  await store.deleteQrCard(card.id, keepImage: true);
+  if (!await store.deleteQrCard(card.id, keepImage: true)) return;
   _deletedSnack(
     messenger,
     _named(card.label, 'QR card'),

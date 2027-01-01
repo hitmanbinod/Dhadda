@@ -34,6 +34,8 @@ void main() {
     for (final path in [
       'docs/dhadda.pre-round3.sqlite',
       'docs/dhadda.pre-ledger.sqlite',
+      'docs/dhadda.pre-v17.sqlite',
+      'docs/dhadda.pre-v17.sqlite-journal',
       'docs/dhadda.corrupt-20261226101010123456.sqlite',
       'docs/avatar_1766000000000000.png',
       'cache/share_plus/dhadda-2026-12-26.json',

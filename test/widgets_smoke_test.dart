@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expense/screens/add_screen.dart';
 import 'package:expense/screens/database_problem_screen.dart';
 import 'package:expense/screens/history_screen.dart';
@@ -94,12 +96,13 @@ void main() {
         message: "Dhadda couldn't open the file holding your transactions.",
         onRetry: () {},
         onStartEmpty: () {},
+        onRestore: (_) async {},
       ),
     );
     engine.stop();
   });
 
-  testWidgets('the recovery screen offers both ways out and reports the tap', (
+  testWidgets('the recovery screen offers every way out and reports the tap', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 740);
@@ -107,6 +110,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     var retried = 0;
     var startedEmpty = 0;
+    final restoring = <Completer<void>>[];
 
     await tester.pumpWidget(
       MaterialApp(
@@ -114,6 +118,10 @@ void main() {
           message: "Dhadda couldn't open the file holding your transactions.",
           onRetry: () => retried++,
           onStartEmpty: () => startedEmpty++,
+          onRestore: (_) {
+            restoring.add(Completer<void>());
+            return restoring.last.future;
+          },
         ),
       ),
     );
@@ -127,6 +135,21 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(retried, 1);
+
+    // While a restore runs nothing else may move the database.
+    await tester.tap(find.text('Restore a backup'));
+    await tester.pump();
+    for (final label in [
+      'Try again',
+      'Restore a backup',
+      'Start with an empty tracker',
+    ]) {
+      await tester.tap(find.text(label));
+    }
+    await tester.pump();
+    expect((retried, restoring.length, startedEmpty), (1, 1, 0));
+    restoring.single.complete();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start with an empty tracker'));
     await tester.pumpAndSettle();

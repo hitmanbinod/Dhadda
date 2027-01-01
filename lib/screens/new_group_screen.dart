@@ -116,11 +116,15 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
     _peopleCard.currentState?.commit();
     try {
       if (editing != null) {
-        await widget.store.updateGroup(
+        final saved = await widget.store.updateGroup(
           editing.id,
           name: _name.text,
           kind: _kind,
         );
+        if (!saved) {
+          _saving = false;
+          return;
+        }
         if (mounted) Navigator.of(context).pop();
         return;
       }
@@ -132,6 +136,10 @@ class _NewGroupScreenState extends State<NewGroupScreen> {
         ],
         kind: _kind,
       );
+      if (id.isEmpty) {
+        _saving = false;
+        return;
+      }
       if (!mounted) return;
       if (widget.returnId) {
         Navigator.of(context).pop(id);

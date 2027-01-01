@@ -107,16 +107,16 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   Future<void> _save() async {
     if (!_canSave || _saving) return;
     _saving = true;
+    var saved = false;
     try {
-      await _write();
-    } catch (_) {
-      _saving = false;
-      rethrow;
+      saved = await _write();
+    } finally {
+      _saving = saved;
     }
-    if (mounted) Navigator.of(context).pop();
+    if (saved && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _write() async {
+  Future<bool> _write() async {
     final group = _group!;
     final editing = widget.editing;
     final ids = {for (final s in editing?.shares ?? const []) s.memberId: s.id};
@@ -130,7 +130,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         ),
     ];
     if (editing != null) {
-      await widget.store.updateGroupExpense(
+      return widget.store.updateGroupExpense(
         group.id,
         editing.copyWith(
           title: _title.text,
@@ -143,7 +143,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         ),
       );
     } else {
-      await widget.store.addGroupExpense(
+      final id = await widget.store.addGroupExpense(
         groupId: group.id,
         title: _title.text,
         total: _total!,
@@ -153,6 +153,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
         categoryId: _categoryId,
         date: _date,
       );
+      return id.isNotEmpty;
     }
   }
 

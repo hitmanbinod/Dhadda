@@ -54,6 +54,7 @@ Future<String?> pickAccountSheet(
         iconType: choice.iconType,
         iconValue: choice.iconValue,
       );
+      if (id.isEmpty) return null;
       store.rememberAccountChoice(choice.iconType, choice.iconValue);
       return id;
     },
@@ -106,6 +107,7 @@ Future<String?> pickEventSheet(
       );
       if (existing != null) return existing.id;
       final id = await store.addProject(choice.name, choice.note);
+      if (id.isEmpty) return null;
       final icon = choice.iconCodePoint ?? kIconChoices.first.codePoint;
       await store.updateProject(
         id,

@@ -599,6 +599,10 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   and the share and picker files in the Android cache (`deleteOwnerFiles`,
   `lib/data/db_recovery_io.dart`), after compacting the database. A new place the app writes to
   must be added there.
+- **Data safety** (`docs/PERSISTENCE.md` 7C and 8): a save that fails changes nothing and is told
+  (`ExpenseStore.saveFailures`); the database is copied before each schema upgrade; the page for a
+  database that will not open restores such a copy or a backup file. Mutators return `false` (or an
+  empty id) when nothing was saved: check it before closing a form or saying "deleted".
 - **Failures:** `SmsReader.readInbox` throws `SmsReadFailed` (a null channel answer and a null
   cursor included). A scan says so with "Try again"; Auto stays quiet and retries at the next
   open. Auto does nothing without the permission; Settings asks for it and shows "Needs

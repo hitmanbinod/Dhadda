@@ -1,6 +1,7 @@
 // Native (Android/desktop) database file recovery. Imported only on IO
 // platforms via db_recovery.dart — never compiled into web builds.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
@@ -15,21 +16,102 @@ export '../app_paths.dart' show appDocumentsDir;
 /// Database file name. Kept in one place so quarantine and connection agree.
 const kDbFileName = 'dhadda.sqlite';
 
-/// One-time safety copy taken before the Round 3 schema migration. The file
-/// stays in the same app-private directory; a failed copy never blocks startup
-/// (the migration itself is guarded and resumable).
-Future<String> backupDatabaseBeforeMigration() async {
+/// SQLite keeps a change that was cut short next to the database. Without it a
+/// copy of the database can be unreadable, so these always go along.
+const _sidecars = ['-journal', '-wal', '-shm'];
+
+/// Copies made before an upgrade that are kept, the newest first.
+const _keptCopies = 2;
+
+final _copyName = RegExp(r'^dhadda\.pre-v(\d+)\.sqlite$');
+final _asideName = RegExp(r'^dhadda\.corrupt-\d+\.sqlite$');
+
+/// The schema version in the file's own header (bytes 60 to 63), or 0 when it
+/// is not an SQLite database. Microseconds: the database waits on this.
+int _schemaOf(File file) {
+  final open = file.openSync();
+  try {
+    final head = open.readSync(100);
+    if (head.length < 100 ||
+        String.fromCharCodes(head, 0, 15) != 'SQLite format 3') {
+      return 0;
+    }
+    return ByteData.sublistView(head).getUint32(60);
+  } finally {
+    open.closeSync();
+  }
+}
+
+/// Copies [from] with what SQLite keeps beside it. The database itself comes
+/// last, under its name only once whole, so a copy is never half made.
+Future<void> _copyDatabase(File from, String to) async {
+  for (final end in _sidecars) {
+    final side = File('${from.path}$end');
+    if (side.existsSync()) await side.copy('$to$end');
+  }
+  final part = await from.copy('$to.part');
+  await part.rename(to);
+}
+
+Future<void> _deleteDatabase(String path) async {
+  for (final end in ['', ..._sidecars]) {
+    final file = File('$path$end');
+    if (file.existsSync()) await file.delete();
+  }
+}
+
+/// Copies the database before an upgrade to schema [to] changes it, and
+/// returns the copy's path ('' when there is nothing to upgrade). A copy that
+/// exists is kept: an upgrade that was cut short has changed the file since.
+/// Best effort: a full phone must not keep the app from opening.
+Future<String> backupDatabaseBeforeUpgrade(int to) async {
   try {
     final dir = await appDocumentsDir();
     final source = File(p.join(dir.path, kDbFileName));
-    final target = p.join(dir.path, 'dhadda.pre-round3.sqlite');
-    // Synchronous stat calls: microseconds, where each async exists() costs
-    // ~15-20 ms of a cold start on the Redmi (the database waits on these).
-    if (!source.existsSync() || File(target).existsSync()) return '';
-    await source.copy(target);
+    if (!source.existsSync()) return '';
+    final from = _schemaOf(source);
+    if (from <= 0 || from >= to) return '';
+    final target = p.join(dir.path, 'dhadda.pre-v$to.sqlite');
+    if (File(target).existsSync()) return '';
+    await _copyDatabase(source, target);
+    final older = [
+      for (final f in dir.listSync().whereType<File>())
+        ?_copyName.firstMatch(p.basename(f.path)),
+    ]..sort((a, b) => int.parse(b[1]!).compareTo(int.parse(a[1]!)));
+    for (final old in older.skip(_keptCopies)) {
+      await _deleteDatabase(p.join(dir.path, old[0]!));
+    }
     return target;
   } catch (_) {
     return '';
+  }
+}
+
+/// The copies made before upgrades, the newest first.
+Future<List<({String name, DateTime when})>> databaseCopies() async {
+  try {
+    final dir = await appDocumentsDir();
+    return [
+      for (final f in dir.listSync().whereType<File>())
+        if (_copyName.hasMatch(p.basename(f.path)) && _schemaOf(f) > 0)
+          (name: p.basename(f.path), when: f.lastModifiedSync()),
+    ]..sort((a, b) => b.when.compareTo(a.when));
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// Puts a copy of [name] in the database's place, which must be empty.
+Future<bool> useDatabaseCopy(String name) async {
+  if (!_copyName.hasMatch(name)) return false;
+  try {
+    final dir = await appDocumentsDir();
+    final target = p.join(dir.path, kDbFileName);
+    if (File(target).existsSync()) return false;
+    await _copyDatabase(File(p.join(dir.path, name)), target);
+    return true;
+  } catch (_) {
+    return false;
   }
 }
 
@@ -39,23 +121,6 @@ Future<String> backupDatabaseBeforeMigration() async {
 ///
 /// Never throws: a recovery path that itself fails must not take the app down
 /// with it, and the caller falls back to the prefs backend either way.
-/// One-time safety copy taken before the ledger (v4) schema migration. The
-/// Round 3 copy is deliberately left alone: an install that already has it
-/// still needs a fresh pre-ledger file. Best effort, never blocks startup.
-Future<String> backupDatabaseBeforeLedgerMigration() async {
-  try {
-    final dir = await appDocumentsDir();
-    final source = File(p.join(dir.path, kDbFileName));
-    final target = p.join(dir.path, 'dhadda.pre-ledger.sqlite');
-    // Synchronous stat calls, as above.
-    if (!source.existsSync() || File(target).existsSync()) return '';
-    await source.copy(target);
-    return target;
-  } catch (_) {
-    return '';
-  }
-}
-
 Future<String> quarantineDatabaseFile() async {
   try {
     final dir = await appDocumentsDir();
@@ -66,10 +131,44 @@ Future<String> quarantineDatabaseFile() async {
       '',
     );
     final target = 'dhadda.corrupt-$stamp.sqlite';
-    await source.rename(p.join(dir.path, target));
+    await _moveDatabase(source.path, p.join(dir.path, target));
     return target;
   } catch (_) {
     return '';
+  }
+}
+
+Future<void> _moveDatabase(String from, String to) async {
+  await File(from).rename(to);
+  for (final end in _sidecars) {
+    final side = File('$from$end');
+    if (side.existsSync()) await side.rename('$to$end');
+  }
+}
+
+/// Undoes [quarantineDatabaseFile]: what was made in its place goes.
+Future<void> putDatabaseBack(String name) async {
+  if (!_asideName.hasMatch(name)) return;
+  try {
+    final dir = await appDocumentsDir();
+    final aside = p.join(dir.path, name);
+    if (!File(aside).existsSync()) return;
+    final target = p.join(dir.path, kDbFileName);
+    await _deleteDatabase(target);
+    await _moveDatabase(aside, target);
+  } catch (_) {
+    // It stays aside, under its own name.
+  }
+}
+
+/// Whether an unreadable database was set aside on this phone. Its entries
+/// may still come back, so their receipts are not leftovers.
+Future<bool> hasDatabaseAside() async {
+  try {
+    final dir = await appDocumentsDir();
+    return dir.listSync().any((f) => _asideName.hasMatch(p.basename(f.path)));
+  } catch (_) {
+    return false;
   }
 }
 
@@ -80,7 +179,8 @@ Future<String> quarantineDatabaseFile() async {
 
 // Safety copies, files set aside as unreadable, profile pictures.
 final _ownedDocs = RegExp(
-  r'^(dhadda\.(pre-round3|pre-ledger|corrupt-\d+)\.sqlite|avatar_\d+\.png)$',
+  r'^(dhadda\.(pre-round3|pre-ledger|pre-v\d+|corrupt-\d+)\.sqlite'
+  r'(-journal|-wal|-shm|\.part)?|avatar_\d+\.png)$',
 );
 
 const _uuid = r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}';

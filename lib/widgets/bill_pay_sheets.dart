@@ -57,7 +57,7 @@ Future<void> _recordBillPayment(
     '${bill.name} paid',
     icon: AppIcons.check,
     onUndo: () async {
-      await store.deleteTransaction(txnId);
+      if (!await store.deleteTransaction(txnId)) return;
       final stored = store.billById(bill.id);
       // An amount edited since the payment stays as edited.
       if (previous == null ||

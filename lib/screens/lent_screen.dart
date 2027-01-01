@@ -987,8 +987,13 @@ class _LentScreenState extends State<LentScreen> {
     if (choice == null || !context.mounted) return;
     final v = choice.amount;
     if (v <= 0) return;
-    await store.lendMore(l.id, v, choice.dateTime ?? now, choice.note.trim());
-    if (!context.mounted) return;
+    final saved = await store.lendMore(
+      l.id,
+      v,
+      choice.dateTime ?? now,
+      choice.note.trim(),
+    );
+    if (!saved || !context.mounted) return;
     AppSnackBar.show(
       context,
       '${l.isBorrowed ? 'Borrowed' : 'Lent'} '
@@ -1030,7 +1035,7 @@ class _LentScreenState extends State<LentScreen> {
     if (choice == null || !context.mounted) return;
     final enabled = choice.switchValue;
     final picked = enabled ? choice.dateTime : null;
-    await store.setReminderAt(l.id, picked);
+    if (!await store.setReminderAt(l.id, picked)) return;
     // Not awaited: Android's question must not hold up the message below.
     if (picked != null) Reminders.refresh(store, askPermission: true);
     if (!context.mounted) return;
@@ -1083,8 +1088,15 @@ class _LentScreenState extends State<LentScreen> {
     if (choice == null || !context.mounted) return;
     final v = choice.amount;
     if (v <= 0) return;
-    await store.addRepayment(l.id, v, DateTime.now(), choice.note.trim());
-    if (context.mounted && moneyCents(v) >= moneyCents(l.pending)) {
+    final saved = await store.addRepayment(
+      l.id,
+      v,
+      DateTime.now(),
+      choice.note.trim(),
+    );
+    if (saved &&
+        context.mounted &&
+        moneyCents(v) >= moneyCents(l.pending)) {
       AppSnackBar.show(context, '${l.person} settled up.');
     }
   }

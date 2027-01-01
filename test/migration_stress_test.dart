@@ -398,7 +398,7 @@ void main() {
       () => messenger.setMockMethodCallHandler(channel, null),
     );
 
-    final target = await backupDatabaseBeforeMigration();
+    final target = await backupDatabaseBeforeUpgrade(AppDb.dbSchemaVersion);
     expect(target, isNotEmpty);
     final copy = File(target);
     expect(await copy.exists(), isTrue);
@@ -409,7 +409,7 @@ void main() {
     raw.close();
 
     // One-time: a second call returns empty (copy already exists).
-    expect(await backupDatabaseBeforeMigration(), isEmpty);
+    expect(await backupDatabaseBeforeUpgrade(AppDb.dbSchemaVersion), isEmpty);
   });
 
   test('marker and budgets survive the v2->v3 upgrade', () async {

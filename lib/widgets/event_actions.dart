@@ -26,6 +26,7 @@ Future<void> showNewEventSheet(
   );
   if (choice == null || choice.name.isEmpty) return;
   final id = await store.addProject(choice.name, choice.note);
+  if (id.isEmpty) return;
   final icon = choice.iconCodePoint ?? kIconChoices.first.codePoint;
   await store.updateProject(
     id,

@@ -3018,3 +3018,15 @@ Branch `feat/motion-foundation`, one session, separate commits:
     fixed there: choosing the payer, date or group brought the keyboard back, also in the group expense form.
   - Checked: every GitHub job passed, all files match `SHA256SUMS`, same signer as 1.18.0, version code 24, and
     `releases/latest/download/update.json` names 1.18.1. The update itself not yet seen on a phone.
+- 2027-01-01, data safety, at the owner's word ("Save warnings, pre-upgrade copies and restore on the error screen. No
+  encryption"). Not in 1.18.1, not pushed:
+  - A change that cannot be saved is told and undone whole; forms stay open, deletes show no Undo, the computer keeps its
+    change. The writes of one change are one transaction now. Before, a delete cut short could leave a tombstone.
+  - The database is copied before each schema upgrade (newest two). "Your data could not be opened" has "Restore a backup":
+    those copies, the rolling backups, or a file. A failed restore puts everything back.
+  - Found on the way: after "Start with an empty tracker" all receipt photos were cleaned away (fixed); Settings > Import backup
+    does not bring back groups or QR cards (not fixed, asked); the error page's sides are 16dp, not 20 (not changed).
+  - Checks: full suite 2415 passed, 1 skipped; one guard was added after it, and its test file passes (12). Analyze no errors or
+    warnings; tokens in sync; arm64 debug build passes. Not tried on a phone.
+  - Next: a password for auto backup files, asked for by the owner. Picture made with the app's own widgets, waiting for a yes:
+    `build/mocks/auto_backup_password` (not in git). The next release needs its version and What's new rows.

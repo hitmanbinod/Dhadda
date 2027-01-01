@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 /// Launch argument MainActivity adds with the app's documents folder (the same
@@ -37,6 +38,10 @@ Future<Directory> appDocumentsDir() {
   });
   return lookup;
 }
+
+/// Test-only: the next lookup asks again, so each test has its own folder.
+@visibleForTesting
+void debugForgetDocsDir() => _docsDir = null;
 
 /// Where a backup waits, inside the app's own cache, until it is copied to the
 /// chosen place. "Erase all" empties it too.

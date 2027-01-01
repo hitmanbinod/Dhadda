@@ -250,11 +250,11 @@ void main() {
         SplitPart('Asha', 300),
         SplitPart('Binod', 300),
       ]);
-      final done = await store.deleteTransactionWithSplits(id, deleteLoans: true);
+      final done = await store.deleteEntries([id], deleteLoans: true);
       expect(done, isNotNull);
       expect(store.transactions.any((t) => t.id == id), isFalse);
       expect(store.loans, isEmpty);
-      await store.restoreSplitDeletion(done!);
+      await store.restoreEntries(done!);
       expect(store.transactions.any((t) => t.id == id), isTrue);
       expect(store.splitsOf(id), hasLength(2));
       final stored = await backend.loadDomain();
@@ -264,10 +264,10 @@ void main() {
     test('delete keeping loans unlinks them; Undo relinks', () async {
       final id = await addExpense();
       await store.splitTransaction(id, const [SplitPart('Asha', 300)]);
-      final done = await store.deleteTransactionWithSplits(id, deleteLoans: false);
+      final done = await store.deleteEntries([id], deleteLoans: false);
       expect(store.loans.single.person, 'Asha');
       expect(store.loans.single.splitOf, isNull);
-      await store.restoreSplitDeletion(done!);
+      await store.restoreEntries(done!);
       expect(store.splitsOf(id).single.person, 'Asha');
     });
 

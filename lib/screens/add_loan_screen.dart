@@ -159,7 +159,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     final store = widget.store;
     final loan = widget.loan;
     if (loan != null) {
-      await store.updateLoan(
+      final saved = await store.updateLoan(
         loan.id,
         person: _name,
         amount: value,
@@ -168,12 +168,13 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         borrowed: _borrowed,
         ledgerId: _ledgerId,
       );
-      if (mounted) Navigator.of(context).pop();
+      if (saved && mounted) Navigator.of(context).pop();
       return;
     }
     final before = store.loans.map((l) => l.id).toSet();
+    final bool saved;
     if (_borrowed) {
-      await store.addBorrow(
+      saved = await store.addBorrow(
         person: _name,
         amount: value,
         date: _date,
@@ -181,7 +182,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         ledgerId: _ledgerId,
       );
     } else {
-      await store.addLoan(
+      saved = await store.addLoan(
         person: _name,
         amount: value,
         date: _date,
@@ -189,6 +190,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         ledgerId: _ledgerId,
       );
     }
+    // The form stays as it is, to try again. The shell says it failed.
+    if (!saved) return;
     if (_remind) {
       final created = store.loans.where((l) => !before.contains(l.id));
       if (created.isNotEmpty) {

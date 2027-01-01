@@ -3,6 +3,17 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Next version — not released yet
+
+- If a change cannot be saved, for example because the phone is full, Dhadda says so and nothing is changed. Forms stay
+  open to try again, and "Deleted" shows only when it is. Before, this could pass without a word.
+- Before an app update changes the database, a copy of it is kept on the phone (the newest two).
+- If your data cannot be opened, the page that says so has "Restore a backup": a copy Dhadda kept by itself, or a backup
+  file, with or without a password. If a restore fails, everything is as it was.
+- A change made on the computer that the phone could not save is sent again later, not lost.
+- Fixed: after starting with an empty tracker because the data could not be opened, receipt photos were cleaned away.
+  They stay now, so a later restore has them.
+
 ## 1.18.1 — 2027-01-01 (Split a bill with anyone)
 
 - Split a bill without a group: Ledger > Groups, the + button, Split a bill. Enter the amount, tap people you know or type

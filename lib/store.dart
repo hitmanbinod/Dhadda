@@ -41,6 +41,9 @@ import 'widgets/account_icon.dart' show singleAccountEmoji;
 /// (system_accent1_600). A saved accent is never replaced by this.
 const int kDefaultAccent = 0xFF28638A;
 
+/// A copy Dhadda kept by itself: a database [file], or a backup's [json].
+typedef KeptCopy = ({DateTime when, String file, String json});
+
 /// Local-first store. No backend, no account, no cost.
 ///
 /// Domain data (transactions, categories, loans, projects) persists in SQLite
@@ -493,6 +496,14 @@ class ExpenseStore extends ChangeNotifier {
 
   SharedPreferences? _prefs;
 
+  /// Test-only: opens the database file, which tests otherwise never do.
+  @visibleForTesting
+  Future<DriftDomainStore> Function()? debugOpenDomain;
+
+  /// Test-only: lets go of the database file, as closing the app does.
+  @visibleForTesting
+  Future<void> debugCloseDomain() async => _domain?.close();
+
   Future<void> load() async {
     // Reopening (eraseAll, tests): close only backends we opened ourselves.
     // Injected test backends stay open across loads.
@@ -507,8 +518,11 @@ class ExpenseStore extends ChangeNotifier {
     // the one-time file safety copies and creates a lazy connection; nothing
     // reads or migrates data until _loadDomainFromStore, which still runs
     // after the prefs safety snapshot below.
-    final earlyDb = _domainOverride == null && !kIsWeb && !isFlutterTest
-        ? DriftDomainStore.open().then<DomainStore?>(
+    final open =
+        debugOpenDomain ??
+        (!kIsWeb && !isFlutterTest ? DriftDomainStore.open : null);
+    final earlyDb = _domainOverride == null && open != null
+        ? open().then<DomainStore?>(
             (d) => d,
             onError: (Object e) {
               debugPrint(
@@ -665,6 +679,102 @@ class ExpenseStore extends ChangeNotifier {
       debugPrint('Dhadda: quarantine failed (${e.runtimeType})');
     }
     await load();
+  }
+
+  /// The copies Dhadda kept on this phone by itself, newest first: database
+  /// files from before an app update, and backups from before an import.
+  Future<List<KeptCopy>> keptCopies() async {
+    final out = <KeptCopy>[
+      for (final c in await databaseCopies())
+        (when: c.when, file: c.name, json: ''),
+    ];
+    for (final raw in backups) {
+      try {
+        final s = Snapshot.decode(raw);
+        if (s.transactions.isEmpty && s.loans.isEmpty && s.groups.isEmpty) {
+          continue;
+        }
+        out.add((when: s.updatedAtTime.toLocal(), file: '', json: raw));
+      } catch (_) {
+        // Unreadable: not offered.
+      }
+    }
+    return out..sort((a, b) => b.when.compareTo(a.when));
+  }
+
+  /// Restores a database copy ([file], from [keptCopies]) or a backup's text
+  /// ([json]) after the database would not open. The unreadable file is set
+  /// aside, never deleted. If anything fails it goes back in its place and
+  /// the problem stays on screen: false.
+  ///
+  /// [databaseProblem] is only cleared at the very end, so nothing reads,
+  /// cleans up after or backs up a tracker that is half restored.
+  Future<bool> restoreAfterDatabaseProblem({
+    String file = '',
+    String json = '',
+  }) async {
+    final problem = databaseProblem;
+    if (problem.isEmpty) return false;
+    if (file.isEmpty && !_readableBackup(json)) return false;
+    final kept = backups;
+    final aside = await quarantineDatabaseFile();
+    var ok = false;
+    try {
+      if (file.isEmpty || await useDatabaseCopy(file)) {
+        await load();
+        // Without SQLite the store runs on settings storage, which the next
+        // start does not read: what is restored there would be gone.
+        ok =
+            loaded &&
+            _domain is! PrefsDomainStore &&
+            (file.isNotEmpty || await _restoreAll(json));
+      }
+    } catch (e) {
+      debugPrint('Dhadda: restore failed (${e.runtimeType})');
+      ok = false;
+    }
+    // The restore put the empty tracker it filled among these.
+    await _prefs?.setStringList(_kBackups, kept);
+    if (ok) {
+      lastQuarantinedDb = aside;
+      databaseProblem = '';
+    } else {
+      try {
+        await _domain?.close();
+      } catch (_) {}
+      _domain = null;
+      _ownsDomain = false;
+      loaded = false;
+      await putDatabaseBack(aside);
+      databaseProblem = problem;
+    }
+    notifyListeners();
+    return ok;
+  }
+
+  static bool _readableBackup(String raw) {
+    try {
+      return switch (V2Snapshot.detectFormat(raw)) {
+        1 => Snapshot.decode(raw).categories.isNotEmpty,
+        2 => V2Snapshot.tryDecode(raw) != null,
+        _ => false,
+      };
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Everything in a backup, into an empty tracker.
+  Future<bool> _restoreAll(String raw) async {
+    final failures = saveFailures.value;
+    if (V2Snapshot.detectFormat(raw) == 2) {
+      await _importV2File(raw);
+    } else {
+      await importSnapshotString(raw, force: true);
+      if (lastPersistError != null) return false;
+      await _adoptCaptures(Snapshot.decode(raw).captures);
+    }
+    return saveFailures.value == failures;
   }
 
   /// Loads revision + tombstone maps from the active backend. Missing
@@ -1046,6 +1156,19 @@ class ExpenseStore extends ChangeNotifier {
   /// import path additionally reports through its message string.
   String? lastPersistError;
 
+  /// Goes up by one for every change that could not be saved and was taken
+  /// back. The shell listens and says so, whoever asked for the change.
+  final ValueNotifier<int> saveFailures = ValueNotifier(0);
+
+  void _saveFailed(Object error) {
+    lastPersistError = '$error';
+    saveFailures.value++;
+  }
+
+  /// Runs every write of one change together: all of them are kept or none.
+  Future<void> _atomic(DomainStore d, Future<void> Function() writes) =>
+      d is DriftDomainStore ? d.atomic(writes) : writes();
+
   DomainData _snapshotDomain() => DomainData(
     categories: List.of(categories),
     accounts: List.of(accounts),
@@ -1229,7 +1352,7 @@ class ExpenseStore extends ChangeNotifier {
     final prevTombs = Map.of(_tombs);
     try {
       await _serialized(() async {
-        await op(d);
+        await _atomic(d, () => op(d));
         // A merge that applied while this mutator waited for the lock has
         // already replaced the in-memory lists with its own (older) copy.
         // This write is the later one, so re-read rather than trust it --
@@ -1251,7 +1374,7 @@ class ExpenseStore extends ChangeNotifier {
       _tombs
         ..clear()
         ..addAll(prevTombs);
-      lastPersistError = '$e';
+      _saveFailed(e);
       debugPrint('Dhadda: domain persist failed, reverted (${e.runtimeType})');
       notifyListeners();
       return false;
@@ -2597,13 +2720,13 @@ class ExpenseStore extends ChangeNotifier {
     return ok;
   }
 
-  Future<void> deleteTransaction(String id) async {
+  Future<bool> deleteTransaction(String id) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final paidBill = transactions.any((t) => t.id == id && t.billId != null);
     transactions.removeWhere((t) => t.id == id);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final tomb = _makeTomb(SyncType.txn, id);
       // Tombstone BEFORE the row delete. If the process dies between the two,
       // the merge still converges to deleted (the tombstone wins on rev).
@@ -2618,6 +2741,7 @@ class ExpenseStore extends ChangeNotifier {
     // Receipt cleanup for a user delete is owned by the Undo snackbar: it
     // must only run if the snackbar closes without an undo, so a restored
     // entry keeps its photos. The startup orphan pass is the safety net.
+    return ok;
   }
 
   /// Best-effort immediate receipt cleanup. Never touches a live entry.
@@ -2630,20 +2754,21 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Puts back a deleted entry (Undo). Keeps id/date so sync stays sane.
-  Future<void> restoreTransaction(Txn txn) async {
-    if (transactions.any((t) => t.id == txn.id)) return;
+  Future<bool> restoreTransaction(Txn txn) async {
+    if (transactions.any((t) => t.id == txn.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     transactions.add(txn);
     _sortTxns();
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _reviveRev(SyncType.txn, txn.id);
       await d.upsertTransaction(txn, rev: rm.rev, by: rm.by);
       await d.deleteTombstone(SyncType.txn, txn.id);
     });
     notifyListeners();
     if (txn.billId != null) _billsChanged();
+    return ok;
   }
 
   // ---------- several entries at once ----------
@@ -2916,14 +3041,14 @@ class ExpenseStore extends ChangeNotifier {
       list.insert(index.clamp(0, list.length), value);
 
   /// [entryIds] are the entries the delete moved to "Other".
-  Future<void> restoreCategory(
+  Future<bool> restoreCategory(
     Category category, {
     required int index,
     required Set<String> entryIds,
     Set<String> billIds = const {},
     String? emoji,
   }) async {
-    if (categories.any((c) => c.id == category.id)) return;
+    if (categories.any((c) => c.id == category.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     _insertAt(categories, index, category);
@@ -2944,7 +3069,7 @@ class ExpenseStore extends ChangeNotifier {
     );
     _sortTxns();
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await _saveMovedBills(d, movedBills);
       final rm = _reviveRev(SyncType.cat, category.id);
       await d.saveCategories(categories);
@@ -2956,18 +3081,19 @@ class ExpenseStore extends ChangeNotifier {
         await d.saveRecordMeta(SyncType.txn, id, tm.rev, tm.by);
       }
     });
-    if (emoji != null) await setCategoryEmoji(category.id, emoji);
+    if (ok && emoji != null) await setCategoryEmoji(category.id, emoji);
     notifyListeners();
     if (movedBills.isNotEmpty) _billsChanged();
+    return ok;
   }
 
   /// [entryIds] are the entries the delete untagged from the event.
-  Future<void> restoreProject(
+  Future<bool> restoreProject(
     Project project, {
     required int index,
     required Set<String> entryIds,
   }) async {
-    if (projects.any((p) => p.id == project.id)) return;
+    if (projects.any((p) => p.id == project.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     _insertAt(projects, index, project);
@@ -2984,7 +3110,7 @@ class ExpenseStore extends ChangeNotifier {
     ];
     _sortTxns();
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _reviveRev(SyncType.proj, project.id);
       await d.upsertProject(project, rev: rm.rev, by: rm.by);
       await d.deleteTombstone(SyncType.proj, project.id);
@@ -2995,6 +3121,7 @@ class ExpenseStore extends ChangeNotifier {
       }
     });
     notifyListeners();
+    return ok;
   }
 
   /// Puts a custom book back and returns to it the entries and loans that
@@ -3002,7 +3129,7 @@ class ExpenseStore extends ChangeNotifier {
   /// added to Personal (the deleted book's keys Personal did not already
   /// have): only those leave Personal again, so a budget set on Personal while
   /// the Undo prompt was showing is kept.
-  Future<void> restoreLedger(
+  Future<bool> restoreLedger(
     Ledger ledger, {
     required int index,
     required Set<String> mergedBudgetKeys,
@@ -3012,7 +3139,7 @@ class ExpenseStore extends ChangeNotifier {
     Set<String> goalIds = const {},
     required bool wasCurrent,
   }) async {
-    if (_ledgers.any((l) => l.id == ledger.id)) return;
+    if (_ledgers.any((l) => l.id == ledger.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final next = [
@@ -3059,9 +3186,10 @@ class ExpenseStore extends ChangeNotifier {
       (g) => goalIds.contains(g.id) && g.ledgerId == kPersonalLedgerId,
       ledger.id,
     );
+    final prevCurrent = currentLedgerId;
     if (wasCurrent) currentLedgerId = ledger.id;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _reviveRev(SyncType.ledger, ledger.id);
       await d.saveLedgers(_ledgers);
       await d.saveRecordMeta(SyncType.ledger, ledger.id, rm.rev, rm.by);
@@ -3078,37 +3206,40 @@ class ExpenseStore extends ChangeNotifier {
       await _saveMovedBills(d, movedBills);
       await _saveMovedGoals(d, movedGoals);
     });
+    if (!ok) _backToLedger(prevCurrent);
     notifyListeners();
     if (movedBills.isNotEmpty) _billsChanged();
+    return ok;
   }
 
   /// Puts back a deleted payment account (it can only be deleted while no
   /// entry uses it, so there is nothing else to move).
-  Future<void> restoreAccount(Account account, {required int index}) async {
-    if (accounts.any((a) => a.id == account.id)) return;
+  Future<bool> restoreAccount(Account account, {required int index}) async {
+    if (accounts.any((a) => a.id == account.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final next = [...accounts];
     _insertAt(next, index, account);
     accounts = next;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _reviveRev(SyncType.acct, account.id);
       await d.saveAccounts(next);
       await d.saveRecordMeta(SyncType.acct, account.id, rm.rev, rm.by);
       await d.deleteTombstone(SyncType.acct, account.id);
     });
     notifyListeners();
+    return ok;
   }
 
   /// Puts back a loan with its top-ups and repayments.
-  Future<void> restoreLoan(Loan loan, {required int index}) async {
-    if (loans.any((l) => l.id == loan.id)) return;
+  Future<bool> restoreLoan(Loan loan, {required int index}) async {
+    if (loans.any((l) => l.id == loan.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     _insertAt(loans, index, loan);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _reviveRev(SyncType.loan, loan.id);
       await d.upsertLoan(loan, rev: rm.rev, by: rm.by);
       await d.deleteTombstone(SyncType.loan, loan.id);
@@ -3123,24 +3254,26 @@ class ExpenseStore extends ChangeNotifier {
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
   // Groups, QR cards and category rules are phone-local: no revisions.
 
-  Future<void> _editGroup(String id, Group Function(Group) edit) =>
+  Future<bool> _editGroup(String id, Group Function(Group) edit) =>
       _writeGroups([
         for (final g in groups)
           if (g.id == id) edit(g) else g,
       ]);
 
-  Future<void> restoreGroup(Group group, {required int index}) async {
-    if (groups.any((g) => g.id == group.id)) return;
+  Future<bool> restoreGroup(Group group, {required int index}) async {
+    if (groups.any((g) => g.id == group.id)) return true;
     final next = [...groups];
     _insertAt(next, index, group);
-    await _writeGroups(next);
+    final ok = await _writeGroups(next);
+    return ok;
   }
 
-  Future<void> restoreGroupMember(
+  Future<bool> restoreGroupMember(
     String groupId,
     GroupMember member, {
     required int index,
@@ -3151,7 +3284,7 @@ class ExpenseStore extends ChangeNotifier {
     return g.copyWith(members: next);
   });
 
-  Future<void> restoreGroupExpense(
+  Future<bool> restoreGroupExpense(
     String groupId,
     GroupExpense expense, {
     required int index,
@@ -3162,7 +3295,7 @@ class ExpenseStore extends ChangeNotifier {
     return g.copyWith(expenses: next);
   });
 
-  Future<void> restoreGroupSettlement(
+  Future<bool> restoreGroupSettlement(
     String groupId,
     GroupSettlement settlement, {
     required int index,
@@ -3173,11 +3306,12 @@ class ExpenseStore extends ChangeNotifier {
     return g.copyWith(settlements: next);
   });
 
-  Future<void> restoreQrCard(QrCard card, {required int index}) async {
-    if (qrCards.any((c) => c.id == card.id)) return;
+  Future<bool> restoreQrCard(QrCard card, {required int index}) async {
+    if (qrCards.any((c) => c.id == card.id)) return true;
     final next = [...qrCards];
     _insertAt(next, index, card);
-    await _writeQrCards(next);
+    final ok = await _writeQrCards(next);
+    return ok;
   }
 
   /// Removes a deleted card's image once Undo is no longer offered.
@@ -3257,7 +3391,7 @@ class ExpenseStore extends ChangeNotifier {
         : activeAccounts.first.id;
   }
 
-  Future<void> _writeAccounts(
+  Future<bool> _writeAccounts(
     List<Account> next,
     Future<void> Function(DomainStore d) persist,
   ) async {
@@ -3265,11 +3399,12 @@ class ExpenseStore extends ChangeNotifier {
     final prevUpdated = updatedAt;
     accounts = next;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveAccounts(next);
       await persist(d);
     });
     notifyListeners();
+    return ok;
   }
 
   Future<String> addAccount(String name, String type, {int color = 0}) async {
@@ -3286,29 +3421,30 @@ class ExpenseStore extends ChangeNotifier {
         sortOrder: accounts.length,
       ),
     ];
-    await _writeAccounts(next, (d) async {
+    final ok = await _writeAccounts(next, (d) async {
       final rm = _bumpRev(SyncType.acct, id);
       // Re-write so the new row carries its own revision.
       await d.saveAccounts(next);
       await d.saveRecordMeta(SyncType.acct, id, rm.rev, rm.by);
     });
-    return id;
+    return ok ? id : '';
   }
 
-  Future<void> updateAccount(Account account) async {
+  Future<bool> updateAccount(Account account) async {
     final next = [
       for (final a in accounts)
         if (a.id == account.id) account else a,
     ];
-    await _writeAccounts(next, (d) async {
+    final ok = await _writeAccounts(next, (d) async {
       final rm = _bumpRev(SyncType.acct, account.id);
       await d.saveRecordMeta(SyncType.acct, account.id, rm.rev, rm.by);
     });
+    return ok;
   }
 
-  Future<void> reorderAccounts(int oldIndex, int newIndex) async {
+  Future<bool> reorderAccounts(int oldIndex, int newIndex) async {
     final order = activeAccounts;
-    if (oldIndex < 0 || oldIndex >= order.length) return;
+    if (oldIndex < 0 || oldIndex >= order.length) return true;
     final moved = order.removeAt(oldIndex);
     order.insert(newIndex.clamp(0, order.length), moved);
     // Number the moved active list first, then the archived ones after it.
@@ -3319,14 +3455,14 @@ class ExpenseStore extends ChangeNotifier {
       for (var j = 0; j < archived.length; j++)
         archived[j].copyWith(sortOrder: order.length + j),
     ];
-    await _writeAccounts(reordered, (d) async {});
+    final ok = await _writeAccounts(reordered, (d) async {});
+    return ok;
   }
 
   Future<bool> archiveAccount(String id) async {
     final a = accountOf(id);
     if (a.archived || activeAccounts.length <= 1) return false;
-    await updateAccount(a.copyWith(archived: true));
-    return true;
+    return updateAccount(a.copyWith(archived: true));
   }
 
   Future<bool> deleteAccount(String id) async {
@@ -3342,18 +3478,18 @@ class ExpenseStore extends ChangeNotifier {
     final prevUpdated = updatedAt;
     accounts = next;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveTombstone(_makeTomb(SyncType.acct, a.id));
       await d.saveAccounts(next);
     });
     notifyListeners();
-    return true;
+    return ok;
   }
 
   /// Re-points entries to [targetId], archives the source account (keeping its
   /// history and tombstone semantics) and never loses a transaction.
-  Future<void> mergeAccount(String sourceId, String targetId) async {
-    if (sourceId == targetId) return;
+  Future<bool> mergeAccount(String sourceId, String targetId) async {
+    if (sourceId == targetId) return true;
     final target = accountOf(targetId);
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -3387,7 +3523,7 @@ class ExpenseStore extends ChangeNotifier {
         if (a.id == sourceId) a.copyWith(archived: true) else a,
     ];
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveTombstone(_makeTomb(SyncType.acct, sourceId));
       await d.saveAccounts(accounts);
       await d.saveTransactions(transactions);
@@ -3395,11 +3531,12 @@ class ExpenseStore extends ChangeNotifier {
     });
     notifyListeners();
     if (movedBills.isNotEmpty) _billsChanged();
+    return ok;
   }
 
-  Future<void> setEntryAccount(String txnId, String accountId) async {
+  Future<bool> setEntryAccount(String txnId, String accountId) async {
     final i = transactions.indexWhere((t) => t.id == txnId);
-    if (i < 0) return;
+    if (i < 0) return true;
     final a = accountOf(accountId);
     final t = transactions[i];
     final updated = Txn(
@@ -3417,16 +3554,17 @@ class ExpenseStore extends ChangeNotifier {
       billId: t.billId,
       billDue: t.billDue,
     );
-    transactions[i] = updated;
-    _touch();
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
-    await _persistDomain(before, prevUpdated, (d) async {
+    transactions[i] = updated;
+    _touch();
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _bumpRev(SyncType.txn, txnId);
       await d.upsertTransaction(updated, rev: rm.rev, by: rm.by);
     });
     notifyListeners();
     if (updated.billId != null) _billsChanged();
+    return ok;
   }
 
   // ---------- ledgers ("Accounts" in the UI) ----------
@@ -3480,7 +3618,7 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _writeLedgers(
+  Future<bool> _writeLedgers(
     List<Ledger> next,
     Future<void> Function(DomainStore d) persist,
   ) async {
@@ -3488,11 +3626,12 @@ class ExpenseStore extends ChangeNotifier {
     final prevUpdated = updatedAt;
     _ledgers = normalizeLedgers(next);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveLedgers(_ledgers);
       await persist(d);
     });
     notifyListeners();
+    return ok;
   }
 
   Ledger ledgerOf(String id) {
@@ -3538,11 +3677,11 @@ class ExpenseStore extends ChangeNotifier {
         iconValue: resolved,
       ),
     ];
-    await _writeLedgers(next, (d) async {
+    final ok = await _writeLedgers(next, (d) async {
       final rm = _bumpRev(SyncType.ledger, id);
       await d.saveRecordMeta(SyncType.ledger, id, rm.rev, rm.by);
     });
-    return id;
+    return ok ? id : '';
   }
 
   /// Renames / re-icons a ledger (built-ins can be renamed too).
@@ -3555,7 +3694,7 @@ class ExpenseStore extends ChangeNotifier {
   }) async {
     final clean = name.trim();
     if (clean.isEmpty || !_ledgers.any((l) => l.id == id)) return false;
-    await _writeLedgers(
+    final ok = await _writeLedgers(
       [
         for (final l in _ledgers)
           l.id == id
@@ -3574,7 +3713,7 @@ class ExpenseStore extends ChangeNotifier {
         await d.saveRecordMeta(SyncType.ledger, id, rm.rev, rm.by);
       },
     );
-    return true;
+    return ok;
   }
 
   /// The budget keys deleting [id] adds to Personal: the book's keys that
@@ -3631,9 +3770,10 @@ class ExpenseStore extends ChangeNotifier {
       (b) => b.copyWith(ledgerId: kPersonalLedgerId),
     );
     final movedGoals = _moveGoals((g) => g.ledgerId == id, kPersonalLedgerId);
+    final prevCurrent = currentLedgerId;
     if (currentLedgerId == id) currentLedgerId = kPersonalLedgerId;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       // Tombstone first: saveLedgers drops the ledger row wholesale, so a
       // crash after it would otherwise leave the book gone with no record of
       // the deletion. Moved entries and loans changed book: bump each one so
@@ -3652,9 +3792,17 @@ class ExpenseStore extends ChangeNotifier {
       await _saveMovedBills(d, movedBills);
       await _saveMovedGoals(d, movedGoals);
     });
+    if (!ok) _backToLedger(prevCurrent);
     notifyListeners();
     if (movedBills.isNotEmpty) _billsChanged();
-    return true;
+    return ok;
+  }
+
+  /// A change that moved the selected book was not saved: select it again.
+  void _backToLedger(String id) {
+    if (currentLedgerId == id) return;
+    currentLedgerId = id;
+    _saveAll();
   }
 
   // ---------- categories & budgets ----------
@@ -3722,13 +3870,13 @@ class ExpenseStore extends ChangeNotifier {
       ),
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _bumpRev(SyncType.cat, newId);
       await d.saveCategories(categories);
       await d.saveRecordMeta(SyncType.cat, newId, rm.rev, rm.by);
     });
     notifyListeners();
-    return newId;
+    return ok ? newId : '';
   }
 
   /// Monthly budget for a category in a book. Personal still uses the legacy
@@ -3776,12 +3924,12 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Sets or (with 0) removes a book's monthly limit, without changing the
   /// selected book. [ledgerId] defaults to the current one.
-  Future<void> setMonthlyLimit(double limit, {String? ledgerId}) async {
+  Future<bool> setMonthlyLimit(double limit, {String? ledgerId}) async {
     final id = ledgerId ?? currentLedgerId;
-    if (!_ledgers.any((l) => l.id == id)) return;
+    if (!_ledgers.any((l) => l.id == id)) return true;
     final value = limit > 0 ? roundMoney(limit) : 0.0;
-    if (monthlyLimitOf(id) == value) return;
-    await _writeLedgers(
+    if (monthlyLimitOf(id) == value) return true;
+    final ok = await _writeLedgers(
       [
         for (final l in _ledgers)
           l.id == id ? l.copyWith(monthlyLimit: value) : l,
@@ -3791,6 +3939,7 @@ class ExpenseStore extends ChangeNotifier {
         await d.saveRecordMeta(SyncType.ledger, id, rm.rev, rm.by);
       },
     );
+    return ok;
   }
 
   /// Safe to spend in [period] for one book, or (no [ledgerId]) for the
@@ -3827,11 +3976,11 @@ class ExpenseStore extends ChangeNotifier {
 
   /// Sets or (with 0) removes a category budget in one book, without changing
   /// the selected book. [ledgerId] defaults to the current one.
-  Future<void> setBudget(String id, double budget, {String? ledgerId}) async {
-    if (!categories.any((c) => c.id == id)) return;
+  Future<bool> setBudget(String id, double budget, {String? ledgerId}) async {
+    if (!categories.any((c) => c.id == id)) return true;
     final book = ledgerId ?? currentLedgerId;
     if (book != kPersonalLedgerId) {
-      if (!_ledgers.any((l) => l.id == book)) return;
+      if (!_ledgers.any((l) => l.id == book)) return true;
       final ledger = ledgerOf(book);
       final budgets = {...ledger.budgets};
       if (budget <= 0) {
@@ -3839,7 +3988,7 @@ class ExpenseStore extends ChangeNotifier {
       } else {
         budgets[id] = budget;
       }
-      await _writeLedgers(
+      return _writeLedgers(
         [
           for (final l in _ledgers)
             l.id == ledger.id ? l.copyWith(budgets: budgets) : l,
@@ -3849,7 +3998,6 @@ class ExpenseStore extends ChangeNotifier {
           await d.saveRecordMeta(SyncType.ledger, ledger.id, rm.rev, rm.by);
         },
       );
-      return;
     }
     final i = categories.indexWhere((c) => c.id == id);
     final c = categories[i];
@@ -3864,12 +4012,13 @@ class ExpenseStore extends ChangeNotifier {
       type: c.type,
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _bumpRev(SyncType.cat, id);
       await d.saveCategories(categories);
       await d.saveRecordMeta(SyncType.cat, id, rm.rev, rm.by);
     });
     notifyListeners();
+    return ok;
   }
 
   /// Stores the emoji chosen in Edit category. The icon code point stays as
@@ -3891,7 +4040,7 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Renames / re-icons / re-colors a category (budget optional).
-  Future<void> updateCategory(
+  Future<bool> updateCategory(
     String id, {
     String? name,
     int? icon,
@@ -3899,7 +4048,7 @@ class ExpenseStore extends ChangeNotifier {
     double? budget,
   }) async {
     final i = categories.indexWhere((c) => c.id == id);
-    if (i < 0) return;
+    if (i < 0) return true;
     final c = categories[i];
     final n = (name ?? c.name).trim();
     final before = _snapshotDomain();
@@ -3915,25 +4064,22 @@ class ExpenseStore extends ChangeNotifier {
       type: c.type,
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _bumpRev(SyncType.cat, id);
       await d.saveCategories(categories);
       await d.saveRecordMeta(SyncType.cat, id, rm.rev, rm.by);
     });
     notifyListeners();
-    if (budget != null && currentLedgerId != kPersonalLedgerId) {
-      await setBudget(id, budget);
+    if (ok && budget != null && currentLedgerId != kPersonalLedgerId) {
+      return setBudget(id, budget);
     }
+    return ok;
   }
 
   /// Deletes a category (never 'other'); its entries move to Other.
   Future<bool> deleteCategory(String id) async {
     if (id == 'other') return false;
     if (!categories.any((c) => c.id == id)) return false;
-    if (categoryEmoji.remove(id) != null) {
-      CategoryEmoji.values.remove(id);
-      _saveAll();
-    }
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     categories.removeWhere((c) => c.id == id);
@@ -3948,7 +4094,7 @@ class ExpenseStore extends ChangeNotifier {
     );
     _sortTxns();
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final tomb = _makeTomb(SyncType.cat, id);
       // Reassigned entries changed category: bump each moved one.
       final oldCat = {for (final t in before.transactions) t.id: t.categoryId};
@@ -3968,47 +4114,52 @@ class ExpenseStore extends ChangeNotifier {
         await d.saveRecordMeta(SyncType.txn, tid, rm.rev, rm.by);
       }
     });
+    if (ok && categoryEmoji.remove(id) != null) {
+      CategoryEmoji.values.remove(id);
+      _saveAll();
+    }
     notifyListeners();
     if (movedBills.isNotEmpty) _billsChanged();
-    return true;
+    return ok;
   }
 
   /// Moves a category up (delta -1) or down (+1) in the user order.
-  Future<void> moveCategory(String id, int delta) async {
+  Future<bool> moveCategory(String id, int delta) async {
     final i = categories.indexWhere((c) => c.id == id);
     final j = i + delta;
-    if (i < 0 || j < 0 || j >= categories.length) return;
+    if (i < 0 || j < 0 || j >= categories.length) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final c = categories.removeAt(i);
     categories.insert(j, c);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveCategories(categories);
       await _saveMovedCategoryRevs(d, before);
     });
     notifyListeners();
+    return ok;
   }
 
   /// Moves a category to an exact position (drag & drop, menu edges).
   /// Out-of-range positions clamp to the ends. When [type] is supplied the
   /// index is within that type only, so Expense and Income keep their own
   /// saved order; without it the index is global (legacy callers).
-  Future<void> moveCategoryTo(String id, int index, {String? type}) async {
+  Future<bool> moveCategoryTo(String id, int index, {String? type}) async {
     final i = categories.indexWhere((c) => c.id == id);
-    if (i < 0) return;
+    if (i < 0) return true;
     int j = 0;
     String? targetId;
     bool forward = false;
     if (type == null) {
       j = index.clamp(0, categories.length - 1);
-      if (i == j) return;
+      if (i == j) return true;
     } else {
       final sameType = categoriesOf(type);
       final from = sameType.indexWhere((c) => c.id == id);
-      if (from < 0 || sameType.isEmpty) return;
+      if (from < 0 || sameType.isEmpty) return true;
       final to = index.clamp(0, sameType.length - 1);
-      if (from == to) return;
+      if (from == to) return true;
       forward = from < to;
       targetId = sameType[to].id;
     }
@@ -4025,11 +4176,12 @@ class ExpenseStore extends ChangeNotifier {
     }
     categories.insert(j, c);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveCategories(categories);
       await _saveMovedCategoryRevs(d, before);
     });
     notifyListeners();
+    return ok;
   }
 
   /// Bumps revisions for categories whose list position changed (order is
@@ -4050,7 +4202,7 @@ class ExpenseStore extends ChangeNotifier {
 
   // ---------- lent-money ledger ----------
 
-  Future<void> addLoan({
+  Future<bool> addLoan({
     required String person,
     required double amount,
     required DateTime date,
@@ -4074,16 +4226,17 @@ class ExpenseStore extends ChangeNotifier {
       ),
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) {
+    final ok = await _persistDomain(before, prevUpdated, (d) {
       final rm = _bumpRev(SyncType.loan, newId);
       return d.upsertLoan(loans.last, rev: rm.rev, by: rm.by);
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
   /// Money you took from someone. Same ledger math, opposite direction.
-  Future<void> addBorrow({
+  Future<bool> addBorrow({
     required String person,
     required double amount,
     required DateTime date,
@@ -4107,17 +4260,18 @@ class ExpenseStore extends ChangeNotifier {
       ),
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) {
+    final ok = await _persistDomain(before, prevUpdated, (d) {
       final rm = _bumpRev(SyncType.loan, newId);
       return d.upsertLoan(loans.last, rev: rm.rev, by: rm.by);
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
   /// Corrects what was entered for a loan. Its repayments, top-ups, reminder
   /// and split link stay.
-  Future<void> updateLoan(
+  Future<bool> updateLoan(
     String loanId, {
     required String person,
     required double amount,
@@ -4127,7 +4281,7 @@ class ExpenseStore extends ChangeNotifier {
     required String ledgerId,
   }) async {
     final i = loans.indexWhere((l) => l.id == loanId);
-    if (i < 0) return;
+    if (i < 0) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final next = loans[i].copyWith(
@@ -4140,18 +4294,19 @@ class ExpenseStore extends ChangeNotifier {
     );
     loans[i] = next;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) {
+    final ok = await _persistDomain(before, prevUpdated, (d) {
       final rm = _bumpRev(SyncType.loan, loanId);
       return d.upsertLoan(next, rev: rm.rev, by: rm.by);
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
   /// One-time reminder moment (null = off). Past moments fire nothing.
-  Future<void> setReminderAt(String loanId, DateTime? when) async {
+  Future<bool> setReminderAt(String loanId, DateTime? when) async {
     final i = loans.indexWhere((l) => l.id == loanId);
-    if (i < 0) return;
+    if (i < 0) return true;
     final l = loans[i];
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -4170,22 +4325,23 @@ class ExpenseStore extends ChangeNotifier {
       splitOf: l.splitOf,
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) {
+    final ok = await _persistDomain(before, prevUpdated, (d) {
       final rm = _bumpRev(SyncType.loan, loanId);
       return d.upsertLoan(loans[i], rev: rm.rev, by: rm.by);
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
-  Future<void> addRepayment(
+  Future<bool> addRepayment(
     String loanId,
     double amount,
     DateTime date,
     String note,
   ) async {
     final i = loans.indexWhere((l) => l.id == loanId);
-    if (i < 0) return;
+    if (i < 0) return true;
     final l = loans[i];
     final reps = List<Repayment>.from(l.repayments);
     final newRepId = _uuid.v4();
@@ -4214,7 +4370,7 @@ class ExpenseStore extends ChangeNotifier {
       splitOf: l.splitOf,
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _bumpRev(SyncType.loan, loanId);
       await d.upsertLoan(loans[i], rev: rm.rev, by: rm.by);
       final cm = _bumpRev(SyncType.repay, newRepId);
@@ -4222,18 +4378,19 @@ class ExpenseStore extends ChangeNotifier {
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
   /// Lend more money to the same person (top-up). Mirrors repayments:
   /// raises pending instead of lowering it.
-  Future<void> lendMore(
+  Future<bool> lendMore(
     String loanId,
     double amount,
     DateTime date,
     String note,
   ) async {
     final i = loans.indexWhere((l) => l.id == loanId);
-    if (i < 0) return;
+    if (i < 0) return true;
     final l = loans[i];
     final tops = List<Topup>.from(l.topups);
     final newTopId = _uuid.v4();
@@ -4262,7 +4419,7 @@ class ExpenseStore extends ChangeNotifier {
       splitOf: l.splitOf,
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _bumpRev(SyncType.loan, loanId);
       await d.upsertLoan(loans[i], rev: rm.rev, by: rm.by);
       final cm = _bumpRev(SyncType.topup, newTopId);
@@ -4270,14 +4427,15 @@ class ExpenseStore extends ChangeNotifier {
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
-  Future<void> deleteLoan(String id) async {
+  Future<bool> deleteLoan(String id) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     loans.removeWhere((l) => l.id == id);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final tomb = _makeTomb(SyncType.loan, id);
       // Tombstone first, then the row -- see deleteTransaction.
       await d.saveTombstone(tomb);
@@ -4285,6 +4443,7 @@ class ExpenseStore extends ChangeNotifier {
     });
     notifyListeners();
     _loansChanged();
+    return ok;
   }
 
   // ---------- bills ----------
@@ -4443,35 +4602,37 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Entries the bill already paid are kept.
-  Future<void> deleteBill(String id) async {
-    if (!bills.any((b) => b.id == id)) return;
+  Future<bool> deleteBill(String id) async {
+    if (!bills.any((b) => b.id == id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     bills.removeWhere((b) => b.id == id);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       // Tombstone first, then the row -- see deleteTransaction.
       await d.saveTombstone(_makeTomb(SyncType.bill, id));
       await d.deleteBill(id);
     });
     notifyListeners();
     _billsChanged();
+    return ok;
   }
 
   /// Undo of [deleteBill].
-  Future<void> restoreBill(Bill bill, {required int index}) async {
-    if (bills.any((b) => b.id == bill.id)) return;
+  Future<bool> restoreBill(Bill bill, {required int index}) async {
+    if (bills.any((b) => b.id == bill.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     _insertAt(bills, index, bill);
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _reviveRev(SyncType.bill, bill.id);
       await d.upsertBill(bill, rev: rm.rev, by: rm.by);
       await d.deleteTombstone(SyncType.bill, bill.id);
     });
     notifyListeners();
     _billsChanged();
+    return ok;
   }
 
   Future<void> skipBill(String id, DateTime due) async {
@@ -4647,8 +4808,8 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Deletes a goal and its moves. Read [movesOf] first to offer Undo.
-  Future<void> deleteGoal(String id) async {
-    if (!goals.any((g) => g.id == id)) return;
+  Future<bool> deleteGoal(String id) async {
+    if (!goals.any((g) => g.id == id)) return true;
     final moves = movesOf(id);
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
@@ -4661,7 +4822,7 @@ class ExpenseStore extends ChangeNotifier {
         if (m.goalId != id) m,
     ];
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       // Tombstones first, then the rows -- see deleteTransaction.
       await d.saveTombstone(_makeTomb(SyncType.goal, id));
       await d.deleteGoal(id);
@@ -4671,22 +4832,23 @@ class ExpenseStore extends ChangeNotifier {
       }
     });
     notifyListeners();
+    return ok;
   }
 
   /// Undo of [deleteGoal].
-  Future<void> restoreGoal(
+  Future<bool> restoreGoal(
     Goal goal, {
     required int index,
     List<GoalMove> moves = const [],
   }) async {
-    if (goals.any((g) => g.id == goal.id)) return;
+    if (goals.any((g) => g.id == goal.id)) return true;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     goals = [...goals];
     _insertAt(goals, index, goal);
     goalMoves = [...goalMoves, ...moves];
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final rm = _reviveRev(SyncType.goal, goal.id);
       await d.upsertGoal(goal, rev: rm.rev, by: rm.by);
       await d.deleteTombstone(SyncType.goal, goal.id);
@@ -4697,6 +4859,7 @@ class ExpenseStore extends ChangeNotifier {
       }
     });
     notifyListeners();
+    return ok;
   }
 
   /// The goal's balance in paisa, without the never-below-0 floor.
@@ -4936,68 +5099,6 @@ class ExpenseStore extends ChangeNotifier {
     return splitTransaction(id, parts);
   }
 
-  /// Deletes a transaction that has split loans. The loans are deleted with
-  /// it, or kept as ordinary loans (their link to the transaction is cleared).
-  /// The returned record lets [restoreSplitDeletion] undo all of it.
-  Future<SplitDeletion?> deleteTransactionWithSplits(
-    String id, {
-    required bool deleteLoans,
-  }) async {
-    final ti = transactions.indexWhere((t) => t.id == id);
-    if (ti < 0) return null;
-    final txn = transactions[ti];
-    final linked = splitsOf(id);
-    final removed = <Loan>[];
-    final indexes = <int>[];
-    final unlinked = <String>[];
-    for (final l in linked) {
-      if (deleteLoans) {
-        indexes.add(loans.indexWhere((x) => x.id == l.id));
-        removed.add(l);
-        await deleteLoan(l.id);
-      } else {
-        await _setLoanSplitOf(l.id, null);
-        unlinked.add(l.id);
-      }
-    }
-    await deleteTransaction(id);
-    return SplitDeletion(
-      txn: txn,
-      removedLoans: removed,
-      removedIndexes: indexes,
-      unlinkedLoanIds: unlinked,
-    );
-  }
-
-  /// Undo of [deleteTransactionWithSplits]: the transaction, the deleted
-  /// loans and the links of the kept ones come back.
-  Future<void> restoreSplitDeletion(SplitDeletion d) async {
-    await restoreTransaction(d.txn);
-    for (var i = 0; i < d.removedLoans.length; i++) {
-      await restoreLoan(d.removedLoans[i], index: d.removedIndexes[i]);
-    }
-    for (final id in d.unlinkedLoanIds) {
-      await _setLoanSplitOf(id, d.txn.id);
-    }
-  }
-
-  Future<void> _setLoanSplitOf(String loanId, String? splitOf) async {
-    final i = loans.indexWhere((l) => l.id == loanId);
-    if (i < 0) return;
-    final before = _snapshotDomain();
-    final prevUpdated = updatedAt;
-    loans[i] = splitOf == null
-        ? loans[i].copyWith(clearSplitOf: true)
-        : loans[i].copyWith(splitOf: splitOf);
-    _touch();
-    await _persistDomain(before, prevUpdated, (d) {
-      final rm = _bumpRev(SyncType.loan, loanId);
-      return d.upsertLoan(loans[i], rev: rm.rev, by: rm.by);
-    });
-    notifyListeners();
-    _loansChanged();
-  }
-
   /// Fired after any loan mutation so the UI can refresh OS reminders.
   /// Null in tests. Never awaited - reminders are best-effort.
   void Function()? onLoansChanged;
@@ -5143,16 +5244,16 @@ class ExpenseStore extends ChangeNotifier {
       ),
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) {
+    final ok = await _persistDomain(before, prevUpdated, (d) {
       final rm = _bumpRev(SyncType.proj, id);
       return d.upsertProject(projects.last, rev: rm.rev, by: rm.by);
     });
     notifyListeners();
-    return id;
+    return ok ? id : '';
   }
 
   /// Renames / re-icons / re-colors an event.
-  Future<void> updateProject(
+  Future<bool> updateProject(
     String id, {
     String? name,
     String? note,
@@ -5160,7 +5261,7 @@ class ExpenseStore extends ChangeNotifier {
     int? color,
   }) async {
     final i = projects.indexWhere((e) => e.id == id);
-    if (i < 0) return;
+    if (i < 0) return true;
     final p = projects[i];
     final n = (name ?? p.name).trim();
     final before = _snapshotDomain();
@@ -5174,14 +5275,15 @@ class ExpenseStore extends ChangeNotifier {
       color: color ?? p.color,
     );
     _touch();
-    await _persistDomain(before, prevUpdated, (d) {
+    final ok = await _persistDomain(before, prevUpdated, (d) {
       final rm = _bumpRev(SyncType.proj, id);
       return d.upsertProject(projects[i], rev: rm.rev, by: rm.by);
     });
     notifyListeners();
+    return ok;
   }
 
-  Future<void> deleteProject(String id) async {
+  Future<bool> deleteProject(String id) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     projects.removeWhere((e) => e.id == id);
@@ -5192,7 +5294,7 @@ class ExpenseStore extends ChangeNotifier {
     ];
     _sortTxns();
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       final tomb = _makeTomb(SyncType.proj, id);
       // Untagged entries changed project: bump each moved one.
       final oldProj = {for (final t in before.transactions) t.id: t.projectId};
@@ -5211,6 +5313,7 @@ class ExpenseStore extends ChangeNotifier {
       }
     });
     notifyListeners();
+    return ok;
   }
 
   List<Txn> projectTxns(String id) =>
@@ -5279,8 +5382,8 @@ class ExpenseStore extends ChangeNotifier {
       members: members,
       kind: kind,
     );
-    await _writeGroups([...groups, group]);
-    return group.id;
+    final ok = await _writeGroups([...groups, group]);
+    return ok ? group.id : '';
   }
 
   // ---------- group types ----------
@@ -5367,22 +5470,22 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   /// Renames a group and, when [kind] is given, changes its type.
-  Future<void> updateGroup(String id, {required String name, String? kind}) {
+  Future<bool> updateGroup(String id, {required String name, String? kind}) {
     final clean = name.trim();
-    if (clean.isEmpty) return Future.value();
+    if (clean.isEmpty) return Future.value(true);
     return _editGroup(id, (g) => g.copyWith(name: clean, kind: kind));
   }
 
   /// Removes a group with its expenses and payments.
-  Future<void> deleteGroup(String id) => _writeGroups([
+  Future<bool> deleteGroup(String id) => _writeGroups([
     for (final g in groups)
       if (g.id != id) g,
   ]);
 
-  Future<void> addGroupMember(String groupId, String name) async {
+  Future<bool> addGroupMember(String groupId, String name) async {
     final clean = name.trim();
-    if (clean.isEmpty) return;
-    await _writeGroups([
+    if (clean.isEmpty) return true;
+    final ok = await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(
@@ -5398,6 +5501,7 @@ class ExpenseStore extends ChangeNotifier {
         else
           g,
     ]);
+    return ok;
   }
 
   /// Expenses and payments point at the member's id, so they all show the new
@@ -5438,7 +5542,7 @@ class ExpenseStore extends ChangeNotifier {
     final group = groups.where((g) => g.id == groupId).firstOrNull;
     if (group == null || memberId == kYouMemberId) return false;
     if (groupMemberInUse(group, memberId)) return false;
-    await _writeGroups([
+    final ok = await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(
@@ -5450,7 +5554,7 @@ class ExpenseStore extends ChangeNotifier {
         else
           g,
     ]);
-    return true;
+    return ok;
   }
 
   Future<String> addGroupExpense({
@@ -5473,14 +5577,14 @@ class ExpenseStore extends ChangeNotifier {
       shares: _shareIds(shares),
       categoryId: categoryId,
     );
-    await _writeGroups([
+    final ok = await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(expenses: [...g.expenses, expense])
         else
           g,
     ]);
-    return expense.id;
+    return ok ? expense.id : '';
   }
 
   /// Copies expense entries into a group, paid by You and split equally. The
@@ -5575,9 +5679,9 @@ class ExpenseStore extends ChangeNotifier {
     ]);
   }
 
-  Future<void> updateGroupExpense(String groupId, GroupExpense expense) async {
+  Future<bool> updateGroupExpense(String groupId, GroupExpense expense) async {
     final updated = expense.copyWith(shares: _shareIds(expense.shares));
-    await _writeGroups([
+    final ok = await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(
@@ -5589,10 +5693,11 @@ class ExpenseStore extends ChangeNotifier {
         else
           g,
     ]);
+    return ok;
   }
 
-  Future<void> deleteGroupExpense(String groupId, String expenseId) async {
-    await _writeGroups([
+  Future<bool> deleteGroupExpense(String groupId, String expenseId) async {
+    final ok = await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(
@@ -5604,9 +5709,10 @@ class ExpenseStore extends ChangeNotifier {
         else
           g,
     ]);
+    return ok;
   }
 
-  Future<void> addGroupSettlement({
+  Future<bool> addGroupSettlement({
     required String groupId,
     required String fromMemberId,
     required String toMemberId,
@@ -5622,21 +5728,22 @@ class ExpenseStore extends ChangeNotifier {
       createdAt: (date ?? DateTime.now()).millisecondsSinceEpoch,
       note: note.trim(),
     );
-    await _writeGroups([
+    final ok = await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(settlements: [...g.settlements, settlement])
         else
           g,
     ]);
+    return ok;
   }
 
   /// Removes a recorded payment (undo a mistaken settle-up).
-  Future<void> deleteGroupSettlement(
+  Future<bool> deleteGroupSettlement(
     String groupId,
     String settlementId,
   ) async {
-    await _writeGroups([
+    final ok = await _writeGroups([
       for (final g in groups)
         if (g.id == groupId)
           g.copyWith(
@@ -5648,19 +5755,21 @@ class ExpenseStore extends ChangeNotifier {
         else
           g,
     ]);
+    return ok;
   }
 
   // ---------- phone-local QR cards ----------
 
-  Future<void> _writeQrCards(List<QrCard> next) async {
+  Future<bool> _writeQrCards(List<QrCard> next) async {
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     qrCards = next;
     _touch();
-    await _persistDomain(before, prevUpdated, (d) async {
+    final ok = await _persistDomain(before, prevUpdated, (d) async {
       await d.saveQrCards(next);
     });
     notifyListeners();
+    return ok;
   }
 
   /// The picture is copied verbatim into app-private storage; only the path is
@@ -5682,13 +5791,14 @@ class ExpenseStore extends ChangeNotifier {
       isPinned: qrCards.isEmpty,
       createdAt: DateTime.now().millisecondsSinceEpoch,
     );
-    await _writeQrCards([...qrCards, card]);
-    return id;
+    if (await _writeQrCards([...qrCards, card])) return id;
+    await purgeQrImage(path);
+    return '';
   }
 
   /// A new picture gets a new file name: pictures are cached by path, so the
   /// card would go on showing the old one.
-  Future<void> updateQrCard(QrCard card, {QrPicture? picture}) async {
+  Future<bool> updateQrCard(QrCard card, {QrPicture? picture}) async {
     final files = await QrCardStore.create();
     var imagePath = card.imagePath;
     if (picture != null) {
@@ -5697,19 +5807,23 @@ class ExpenseStore extends ChangeNotifier {
         picture,
       );
     }
-    await _writeQrCards([
+    final ok = await _writeQrCards([
       for (final c in qrCards)
         if (c.id == card.id) card.copyWith(imagePath: imagePath) else c,
     ]);
-    if (imagePath != card.imagePath) await purgeQrImage(card.imagePath);
+    // Whichever picture the card does not use goes.
+    if (imagePath != card.imagePath) {
+      await purgeQrImage(ok ? card.imagePath : imagePath);
+    }
+    return ok;
   }
 
   /// Deleting the last pinned card pins the next one.
   /// With [keepImage] the file stays until [purgeQrImage], so Undo can bring
   /// the card back.
-  Future<void> deleteQrCard(String id, {bool keepImage = false}) async {
+  Future<bool> deleteQrCard(String id, {bool keepImage = false}) async {
     final removed = qrCards.where((c) => c.id == id).toList();
-    if (removed.isEmpty) return;
+    if (removed.isEmpty) return true;
     final remaining = [
       for (final c in qrCards)
         if (c.id != id) c,
@@ -5719,26 +5833,30 @@ class ExpenseStore extends ChangeNotifier {
         !remaining.any((c) => c.isPinned)) {
       remaining[0] = remaining[0].copyWith(isPinned: true);
     }
-    await _writeQrCards(remaining);
-    if (keepImage) return;
+    // Not saved: the card is still there and needs its picture.
+    if (!await _writeQrCards(remaining)) return false;
+    if (keepImage) return true;
     final files = await QrCardStore.create();
     for (final c in removed) {
       await files.remove(c.imagePath);
     }
+    return true;
   }
 
   /// Any number of cards can be pinned.
-  Future<void> pinQrCard(String id) async {
-    await _writeQrCards([
+  Future<bool> pinQrCard(String id) async {
+    final ok = await _writeQrCards([
       for (final c in qrCards) c.id == id ? c.copyWith(isPinned: true) : c,
     ]);
+    return ok;
   }
 
   /// Takes the pin off [id]; the other cards keep theirs.
-  Future<void> unpinQrCard(String id) async {
-    await _writeQrCards([
+  Future<bool> unpinQrCard(String id) async {
+    final ok = await _writeQrCards([
       for (final c in qrCards) c.id == id ? c.copyWith(isPinned: false) : c,
     ]);
+    return ok;
   }
 
   // ---------- snapshot / sync ----------
@@ -7208,7 +7326,7 @@ class ExpenseStore extends ChangeNotifier {
       _tombs
         ..clear()
         ..addAll(prevTombs);
-      lastPersistError = '$e';
+      _saveFailed(e);
       debugPrint('Dhadda: merge apply failed, reverted (${e.runtimeType})');
       notifyListeners();
       return (changed: false, adopted: 0, tombs: 0, error: '$e');

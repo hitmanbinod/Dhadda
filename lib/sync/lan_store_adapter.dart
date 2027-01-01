@@ -677,6 +677,12 @@ class ExpenseLanDataStore implements LanDataStore {
       exportedAt: DateTime.now().toUtc().toIso8601String(),
       records: records,
     ).encode();
+    final failures = store.saveFailures.value;
     await store.ingestPeerSnapshot(envelope, peerName: 'Computer');
+    // Answering "ok" would make the computer drop a change that is not saved
+    // here. An error keeps it there, to be sent again.
+    if (store.saveFailures.value != failures) {
+      throw StateError('not saved');
+    }
   }
 }

@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 
 import 'app_paths.dart';
 import 'app_shortcuts.dart';
+import 'data/db_recovery.dart' show hasDatabaseAside;
 import 'insight_data.dart';
 import 'screens/add_screen.dart';
 import 'history_selection.dart';
@@ -58,6 +59,7 @@ import 'theme/typography.dart';
 import 'renderer_policy.dart';
 import 'version.dart';
 import 'widgets/app_snack_bar.dart';
+import 'widgets/backup_import.dart' show restoreUnreadableDatabase;
 import 'widgets/floating_bottom_bar.dart';
 import 'widgets/keyboard_builder.dart';
 import 'widgets/scroll_activity.dart';
@@ -293,6 +295,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     LoanAddRequest.current = _loanAdd;
     _maybeCleanReceipts();
     appUpdates.state.addListener(_onUpdateState);
+    store.saveFailures.addListener(_onSaveFailed);
     WidgetsBinding.instance.addObserver(this);
     _initWidgets();
     _checkLock();
@@ -422,6 +425,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   Future<void> _cleanReceipts(ExpenseStore store) async {
     try {
+      // They may belong to entries in a database that was set aside.
+      if (await hasDatabaseAside()) return;
       final receipts = await ReceiptStore.create();
       await receipts.cleanOrphans({for (final t in store.transactions) t.id});
     } catch (_) {}
@@ -431,7 +436,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void _maybeAutoSms() {
     if (_smsBootDone) return;
     final store = context.read<ExpenseStore>();
-    if (!store.loaded) return;
+    if (!store.loaded || store.databaseProblem.isNotEmpty) return;
     _smsBootDone = true;
     _autoSms(store);
   }
@@ -490,6 +495,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       store.removeListener(_maybeAutoSms);
       store.removeListener(_maybeCleanReceipts);
       store.removeListener(_maybeBootReminders);
+      store.saveFailures.removeListener(_onSaveFailed);
     } catch (_) {}
     super.dispose();
   }
@@ -997,6 +1003,16 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     await showUpdateCard(context);
   }
 
+  /// Every change that could not be saved is told, whoever made it. A screen
+  /// with more to say puts its own message in place of this one.
+  void _onSaveFailed() {
+    if (!mounted) return;
+    AppSnackBar.showOn(
+      ScaffoldMessenger.maybeOf(context),
+      'Could not save. Nothing was changed.',
+    );
+  }
+
   /// The download finished while the app was being used.
   void _onUpdateState() {
     final was = _updateWas;
@@ -1045,9 +1061,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       return DatabaseProblemScreen(
         message: store.lastQuarantinedDb.isEmpty
             ? store.databaseProblem
-            : '$store.databaseProblem A copy was kept as '
+            : '${store.databaseProblem} A copy was kept as '
                   '${store.lastQuarantinedDb}.',
         onRetry: () => store.retryAfterDatabaseProblem(),
+        onRestore: (context) => restoreUnreadableDatabase(context, store),
         onStartEmpty: () => store.startEmptyAfterDatabaseProblem(),
       );
     }

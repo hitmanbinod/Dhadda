@@ -1602,24 +1602,6 @@ class SplitPart {
   const SplitPart(this.person, this.amount);
 }
 
-/// What deleting a split transaction took with it, so Undo can put it all back.
-class SplitDeletion {
-  final Txn txn;
-
-  /// Split loans that were deleted with the transaction, and where they sat.
-  final List<Loan> removedLoans;
-  final List<int> removedIndexes;
-
-  /// Split loans that were kept (unlinked from the transaction).
-  final List<String> unlinkedLoanIds;
-  const SplitDeletion({
-    required this.txn,
-    this.removedLoans = const [],
-    this.removedIndexes = const [],
-    this.unlinkedLoanIds = const [],
-  });
-}
-
 /// An event pot (trekking, outing...). Expenses can be tagged with one
 /// to see what a whole trip cost.
 class Project {

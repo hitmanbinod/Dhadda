@@ -149,15 +149,17 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
       AppSnackBar.show(context, 'Could not crop that image.');
       return;
     }
+    final bool saved;
     if (widget.card == null) {
-      await widget.store.addQrCard(
+      final id = await widget.store.addQrCard(
         label: _label.text,
         holder: _holder.text,
         maskedRef: _ref.text,
         picture: picture!,
       );
+      saved = id.isNotEmpty;
     } else {
-      await widget.store.updateQrCard(
+      saved = await widget.store.updateQrCard(
         widget.card!.copyWith(
           label: _label.text,
           holder: _holder.text,
@@ -166,7 +168,12 @@ class _QrCardEditorScreenState extends State<QrCardEditorScreen> {
         picture: picture,
       );
     }
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    if (saved) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _saving = false);
+    }
   }
 
   Widget _picture(AppColors colors) {

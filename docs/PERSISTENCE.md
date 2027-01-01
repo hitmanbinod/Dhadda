@@ -112,6 +112,19 @@ import (`force`) to restore. The 5 rolling auto-backups inside the app are
 the second line. Legacy keys exist only as migration source + forensic
 evidence, never as a restore path.
 
+### C. A database that will not open
+
+- **Before an upgrade** `DriftDomainStore.open` calls `backupDatabaseBeforeUpgrade`: when the file's own schema version is
+  older than the app's, it is copied to `dhadda.pre-v<new>.sqlite` with its `-journal`/`-wal`. The copy gets its name only
+  once whole, an existing one is never replaced (an interrupted upgrade has changed the file since), and the newest two
+  stay. New installs make none. Best effort: a full phone does not keep the app from opening.
+- **Restoring** (`ExpenseStore.restoreAfterDatabaseProblem`): `DatabaseProblemScreen` offers those copies, the rolling
+  backups and a backup file. What cannot be read is refused before anything moves. The bad file is set aside
+  (`dhadda.corrupt-*`), the restore runs, and on any failure the bad file goes back in its place. `databaseProblem` stays
+  set until the end, so auto backup, receipt cleanup and SMS reading never see a half-restored tracker.
+- A backup file replaces everything here (`importSnapshotString(force: true)`), so groups and QR cards come back too.
+- Receipt photos are not cleaned up while a `dhadda.corrupt-*` file exists: its entries may still be restored.
+
 ## 8. Write-failure semantics (persist-or-revert)
 
 Every domain mutator snapshots memory before changing it and reverts on a
@@ -122,13 +135,16 @@ message channel (`Could not save the import. Nothing was changed.`) instead
 of claiming success. Corrupt/unwritable legacy input refuses migration the
 same way the database refuses bad writes: no marker, bytes kept, retry later.
 
+Each mutator's writes run in one transaction (`DriftDomainStore.atomic`), so a
+delete cut short leaves no tombstone. Mutators return whether they were saved
+(or an empty id for a new record), and every failure raises `saveFailures`:
+the shell says "Could not save. Nothing was changed.", forms stay open, and a
+change pushed from the computer is refused so that it is sent again.
+
 ## 9. Known limitations / future cleanup
 
 - Real user data: validate only on emulator/copies/test installs, never the
   primary phone; keep real exports outside Git.
-- Write failures revert memory (lists + stamp), record `lastPersistError`,
-  and — for imports — report through the message channel. Per-tap mutators
-  keep their signatures; a future phase may add visible error surfaces.
 - Legacy domain keys go stale on native after migration (retained deliberately;
   cleanup is a later-release decision after stability is proven).
 - No per-record sync metadata yet (Phase 4); no encryption (Phase 3); store
