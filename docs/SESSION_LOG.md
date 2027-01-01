@@ -3037,3 +3037,12 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Found: `photo_crop_test` counted files before the deletion or the save had ended and failed in a busy full run; its waits now depend on what they wait for.
 - Gates: full suite in two halves passed except that one test, which passes since (also three runs at once); 117 affected tests passed on the final code; analyze no errors or warnings; tokens in sync. Debug build on an emulator: updated over old data, encrypted auto backup written, wrong password refused, app emptied and restored from the file with groups, QR card, profile photo and entries. Receipts in backups: by tests only.
 - Limits: files made before 1.19.0 have no QR or profile pictures. A forgotten backup password cannot be recovered.
+
+## 2027-01-02 - A lighter app and smaller updates (1.19.0, same version)
+- Branch: perf/lighter-app, from 5d78604
+- Done: per-phone APKs are also published gzipped and the updater downloads those, with the plain APK behind it; the scanner library is built for QR codes only; release builds use `--obfuscate`; the All Accounts icon is painted without `flutter_svg`; the page's logo is packed once. Kept on purpose: `image`, the full time zone list, the translations (older phones show some of them for the app lock).
+- Sizes (arm64): app file 32.5 to 30.2 MB, update download 32.5 to 14.7 MB. Only updates after 1.19.0 use the small file.
+- Found: `home_customize_test` failed on the 2nd to the 4th of a month, because it looked for the word "Today". It looks for the card now. Not fixed: on an emulator the scan page's torch button sits over the back arrow, in 1.18.1 too.
+- Speed on the test phone (battery saver on, 60 Hz): cold start median 1.53 s before, 1.46 s after (20 each); scrolling 54.2 and 54.3 fps.
+- Gates: full suite in two halves passed except that test, which passes since; analyze no errors or warnings; tokens in sync; arm64 debug build passes. Scanner old and new on the phone: 662 pictures, no difference. Emulator, signed release builds: 1.18.1 to 1.19.0 over data; an update through the small file, interrupted and resumed; the plain file when the small one is missing; QR pairing code; encrypted backup, erase, restore; monthly reminder; the page's logo and icons.
+- Limits: 1.18.1's own updater was tried by its code only, not against the published release.

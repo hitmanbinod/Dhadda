@@ -19,6 +19,9 @@ Releases + F-Droid only.
   versions do not have them.
 - Auto backup can have a password: Settings > Backup > Encrypt auto backups. Without the password nobody can open those
   files, so keep it safe. Files from before stay readable until newer ones replace them.
+- The app is about 2 MB smaller. Nothing is taken out: the QR scanner now carries only the part that reads QR codes, and
+  the app icon is stored once.
+- Updates after this one are about half the download. If the smaller file is missing or damaged, the full one comes.
 
 ## 1.18.1 — 2027-01-01 (Split a bill with anyone)
 

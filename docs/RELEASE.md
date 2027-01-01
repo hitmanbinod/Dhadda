@@ -103,7 +103,7 @@ keyPassword=<key-password-you-just-chose>
 Confirm it worked:
 
 ```text
-flutter build apk --release --split-debug-info=build/symbols   # signed
+flutter build apk --release --obfuscate --split-debug-info=build/symbols   # signed
 apksigner verify --print-certs build\app\outputs\flutter-apk\app-release.apk
 ```
 
@@ -113,7 +113,7 @@ that way still installed on them and could not start; the Gradle file now limits
 the types it was made for, so other phones refuse to install it.
 
 `--split-debug-info` moves Dart symbol names out of the APK (about 1.5 MB
-smaller per ABI). Keep the `build/symbols` folder of every shipped release
+smaller per ABI) and `--obfuscate` shortens the names that stay. Keep the `build/symbols` folder of every shipped release
 (CI uploads it as the `expense-symbols` artifact); without it a release stack
 trace cannot be decoded with `flutter symbolize`.
 
@@ -149,10 +149,10 @@ git push origin HEAD:refs/heads/master
 
 When `pubspec.yaml` holds a version without a tag, this one run tests the app and builds the signed files side by
 side. If everything passes, it puts them in a **draft** release: `dhadda-vX.Y.Z.apk` (every phone), one APK per phone
-type, `update.json` and `SHA256SUMS`. Nobody but the maintainer sees a draft, and phones are not offered it. Another
+type and the same file gzipped (`.apk.gz`, what the app downloads), `update.json` and `SHA256SUMS`. Nobody but the maintainer sees a draft, and phones are not offered it. Another
 push replaces it.
 
-Publishing needs the owner's yes and takes seconds. First check that the draft is the newest push and has all 6 files:
+Publishing needs the owner's yes and takes seconds. First check that the draft is the newest push and has all 9 files:
 
 ```text
 git rev-parse origin/master

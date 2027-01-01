@@ -232,9 +232,12 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   list and day groups are cached on `ExpenseStore.revision` and the filters.
   **Header and money bars** are shared on every tab (`TopBarAction`,
   `StatStrip`); see "Consistency" in `docs/DESIGN_SYSTEM.md`.
-  **App size** (Dec 2026, arm64 release): APK 33.0 MB = Dart `libapp.so`
-  10.3 MB (with `--split-debug-info`; 11.8 MB without), engine 11.5 MB,
-  `flutter_zxing` 2.5 MB, sqlite3 1.7 MB, dex 1.4 MB, web UI 166 KB. Dart
+  **App size** (1.19.0, arm64 release): APK 30.2 MB = Dart `libapp.so`
+  11.9 MB (with `--obfuscate --split-debug-info`), engine 11.7 MB, sqlite3
+  1.7 MB, dex 1.5 MB, `flutter_zxing` 0.9 MB. Gzipped it is 14.7 MB, which is
+  what the updater downloads. `android/build.gradle.kts` builds `flutter_zxing`
+  for QR codes only: scanning another type needs its switch back on. The page's
+  logo is the app icon (`lanAssetKey`), so the picture is packed once. Dart
   release builds tree-shake unreferenced files, so dead Dart files cost no
   bytes. Receipts decode via `_decodePhoto` (JPEG/PNG/WebP/GIF/BMP only;
   `img.decodeImage` pulls every format). Reminders keep
@@ -668,6 +671,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   purpose: `api.github.com` answers 60 questions an hour per internet address, which many phones can share
   (1.14.0 and 1.15.0 still ask there). A check that fails is tried at the next opening. State is one `ValueListenable<UpdateState>`: none, available, downloading,
   ready, failed. Only the ring, the card and the dot listen to it; no screen rebuilds for progress.
+- **Gzipped copy** (from 1.19.0): each per-phone APK is also published as `<apk>.gz`, listed as `packed` beside the
+  APK in `update.json`; older versions ignore it. `.gz.part` is downloaded, checked, unpacked to the APK and checked
+  again. Missing, damaged or no room to unpack: the plain APK is downloaded instead (`DownloadPlain`).
 - **Download** (`update_download.dart`): its own isolate for network, disk and SHA-256. `.part` is resumed
   with a Range request; five failures in a row stop it. Progress is sent only when the percentage changes,
   at most four times a second. Kept in the app's cache; older files are cleared at the next opening.
