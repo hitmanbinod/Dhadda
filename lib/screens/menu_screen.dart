@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../theme/app_icons.dart';
+
 import 'package:flutter/rendering.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../security.dart';
@@ -19,15 +20,12 @@ import '../widgets/app_snack_bar.dart';
 import '../widgets/currency_picker.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_row.dart';
-import '../widgets/pin_pad_sheet.dart';
 import '../updates/update_controller.dart';
-import '../widgets/update_card.dart';
-import '../widgets/whats_new_sheet.dart';
-import '../whats_new.dart';
 import '../sync/lan_host.dart';
 import '../sync/link_sync.dart';
 import '../sync/reminders.dart';
 import '../sync/auto_backup.dart';
+import 'about_screen.dart';
 import 'accounts_screen.dart';
 import 'appearance_screen.dart';
 import 'backup_screen.dart';
@@ -35,11 +33,14 @@ import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
 import 'edit_insights_screen.dart';
 import 'privacy_screen.dart';
+import 'security_screen.dart';
 import 'tracking_screen.dart';
 import 'use_on_computer_screen.dart';
 import 'widget_picker_screen.dart';
 
-/// Menu tab: sync entry, appearance, security, currency, data, about.
+/// The rows of Settings. The page is built once, before it slides in: each row
+/// that shows something live listens for that alone, and what has to be asked of
+/// Android waits until the page has arrived.
 class MenuScreen extends StatefulWidget {
   final LinkEngine engine;
   final LanHostController? host;
@@ -59,57 +60,67 @@ class MenuScreen extends StatefulWidget {
 
 class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   LanHostController get _lanHost => widget.host ?? lanHost;
-  PinVault? _vault;
-  bool _bioSupported = false;
+
+  /// Changes with the vault, and after the Security page was open.
+  final ValueNotifier<(PinVault, int)?> _vault = ValueNotifier(null);
+
+  /// True once the page has slid in.
+  final ValueNotifier<bool> _arrived = ValueNotifier(false);
+  Animation<double>? _route;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    autoBackup.addListener(_onChanged);
-    payApps.addListener(_onChanged);
-    _init();
-    if (_android) {
-      autoBackup.check();
-      payApps.refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _awaitArrival());
+    PinVault.open().then((v) {
+      if (mounted) _vault.value = (v, 0);
+    });
+  }
+
+  /// Looked at after the first frame: in it the route is measured off screen,
+  /// and says that it is already there.
+  void _awaitArrival() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context)?.animation;
+    if (route == null || route.isCompleted) {
+      _arrive();
+    } else {
+      _route = route..addStatusListener(_onRoute);
     }
+  }
+
+  void _onRoute(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _arrive();
+  }
+
+  void _arrive() {
+    _route?.removeStatusListener(_onRoute);
+    _route = null;
+    if (!mounted || _arrived.value) return;
+    _arrived.value = true;
+    _askAndroid();
+  }
+
+  void _askAndroid() {
+    if (!_android) return;
+    autoBackup.check();
+    payApps.refreshStopped();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    autoBackup.removeListener(_onChanged);
-    payApps.removeListener(_onChanged);
+    _route?.removeStatusListener(_onRoute);
+    _arrived.dispose();
+    _vault.dispose();
     super.dispose();
-  }
-
-  void _onChanged() {
-    if (mounted) setState(() {});
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // It can be given or taken away in the system settings.
-    if (state == AppLifecycleState.resumed && _android) {
-      autoBackup.check();
-      payApps.refresh();
-    }
-  }
-
-  Future<void> _init() async {
-    final v = await PinVault.open();
-    var bio = false;
-    if (!kIsWeb) {
-      try {
-        bio = await LocalAuthentication().isDeviceSupported();
-      } catch (_) {}
-    }
-    if (mounted) {
-      setState(() {
-        _vault = v;
-        _bioSupported = bio;
-      });
-    }
+    if (state == AppLifecycleState.resumed && _arrived.value) _askAndroid();
   }
 
   void _say(String msg) {
@@ -117,365 +128,344 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     AppSnackBar.show(context, msg);
   }
 
+  Future<void> _openSecurity(PinVault vault) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => SecurityScreen(vault: vault)),
+    );
+    if (mounted) _vault.value = (vault, (_vault.value?.$2 ?? 0) + 1);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<ExpenseStore>();
-    final vault = _vault;
+    // Only what the plain rows show: an entry that is saved or synced while
+    // Settings is open changes nothing here.
+    context.select<ExpenseStore, Object>(
+      (s) => (s.currency, s.look, s.calendarSystem, s.reviewNotify),
+    );
+    final store = context.read<ExpenseStore>();
     final colors = AppColors.of(context);
 
-    return SettingsSwitchTheme(
-      child: ListView(
-        controller: widget.scrollController,
-        padding: const EdgeInsets.fromLTRB(
-          Spacing.screen,
-          Spacing.sm,
-          Spacing.screen,
-          Spacing.block,
-        ),
-        // Paint a screen ahead so flings don't hit a build spike at the edge.
-        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
-        children: [
-          // ---------- profile ----------
-          Semantics(
-            button: true,
-            label: 'Edit profile',
-            child: AppCard(
-              key: const Key('settings-account-card'),
-              padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-              onTap: () => _accountDialog(context, store),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.lg,
-                  vertical: Spacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    ProfileAvatar.fromStore(store, size: 56),
-                    const SizedBox(width: Spacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            store.userName.isEmpty
-                                ? 'Set your name'
-                                : store.userName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.title.copyWith(
-                              color: colors.textPrimary,
-                            ),
+    final rows = [
+      // ---------- profile ----------
+      Consumer<ExpenseStore>(
+        builder: (context, store, _) => Semantics(
+          button: true,
+          label: 'Edit profile',
+          child: AppCard(
+            key: const Key('settings-account-card'),
+            padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+            onTap: () => _accountDialog(context, store),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.lg,
+                vertical: Spacing.sm,
+              ),
+              child: Row(
+                children: [
+                  ProfileAvatar.fromStore(store, size: 56),
+                  const SizedBox(width: Spacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          store.userName.isEmpty
+                              ? 'Set your name'
+                              : store.userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.title.copyWith(
+                            color: colors.textPrimary,
                           ),
-                          Text(
-                            'Name and avatar',
-                            style: AppType.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
+                        ),
+                        Text(
+                          'Name and avatar',
+                          style: AppType.caption.copyWith(
+                            color: colors.textSecondary,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: Spacing.sm),
-                    const SettingsChevron(),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: Spacing.sm),
+                  const SettingsChevron(),
+                ],
               ),
             ),
           ),
+        ),
+      ),
 
-          // ---------- general ----------
-          const SettingsSectionTitle('General'),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                key: const Key('settings-currency'),
-                icon: AppIcons.currency,
-                title: 'Display currency',
-                trailing: SettingsValue(store.currency),
-                onTap: () => _currencyDialog(context, store),
-              ),
-              SettingsRow(
-                key: const Key('settings-appearance'),
-                icon: AppIcons.palette,
-                title: 'Appearance',
-                trailing: SettingsValue(store.look.label),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AppearanceScreen()),
-                ),
-              ),
-              SettingsRow(
-                icon: AppIcons.calendar,
-                title: 'Calendar',
-                note: store.calendarSystem == 'bs'
-                    ? 'Calendar data for 2084 onward is an estimate and may '
-                        'be corrected in an update.'
-                    : null,
-                trailing: PillSegments(
-                  compact: true,
-                  labels: const ['AD', 'BS'],
-                  keys: const [
-                    Key('settings-calendar-ad'),
-                    Key('settings-calendar-bs'),
-                  ],
-                  selected: store.calendarSystem == 'bs' ? 1 : 0,
-                  onChanged: (i) =>
-                      store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
-                ),
-              ),
-            ],
+      // ---------- general ----------
+      const SettingsSectionTitle('General'),
+      SettingsCard(
+        children: [
+          SettingsRow(
+            key: const Key('settings-currency'),
+            icon: AppIcons.currency,
+            title: 'Display currency',
+            trailing: SettingsValue(store.currency),
+            onTap: () => _currencyDialog(context, store),
           ),
-
-          // ---------- home ----------
-          const SettingsSectionTitle('Home'),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                key: const Key('settings-edit-home'),
-                icon: AppIcons.customize,
-                title: 'Edit home',
-                trailing: const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const EditHomeScreen()),
-                ),
-              ),
-              SettingsRow(
-                key: const Key('settings-edit-insights'),
-                icon: AppIcons.insightChart,
-                title: 'Edit insights',
-                trailing: const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const EditInsightsScreen(),
-                  ),
-                ),
-              ),
-              if (_android)
-                SettingsRow(
-                  key: const Key('settings-widgets'),
-                  icon: AppIcons.widgets,
-                  title: 'Widgets',
-                  trailing: const SettingsChevron(),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const WidgetPickerScreen(),
-                    ),
-                  ),
-                ),
-              if (_android)
-                SettingsSwitchRow(
-                  switchKey: const Key('settings-review-notify'),
-                  icon: AppIcons.review,
-                  title: 'Monthly review',
-                  subtitle: 'Reminds you on the 1st at 9:00',
-                  value: store.reviewNotify,
-                  onChanged: (v) async {
-                    await store.setReviewNotify(v);
-                    // Asks for notification permission when turned on.
-                    if (v) await Reminders.refresh(store, askPermission: true);
-                  },
-                ),
-            ],
+          SettingsRow(
+            key: const Key('settings-appearance'),
+            icon: AppIcons.palette,
+            title: 'Appearance',
+            trailing: SettingsValue(store.look.label),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AppearanceScreen())),
           ),
-
-          // ---------- money ----------
-          const SettingsSectionTitle('Money'),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                key: const Key('settings-accounts'),
-                icon: renderPaymentIcon('wallet'),
-                title: 'Payment methods',
-                trailing: const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AccountsScreen()),
-                ),
-              ),
-              SettingsRow(
-                key: const Key('settings-auto-category'),
-                icon: AppIcons.sparkle,
-                title: 'Auto-category rules',
-                trailing: const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const CategoryRulesScreen(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // ---------- privacy ----------
-          const SettingsSectionTitle('Privacy'),
-          SettingsCard(
-            children: [
-              SettingsSwitchRow(
-                switchKey: const Key('settings-hide-balance'),
-                icon: AppIcons.hidden,
-                title: 'Hide amounts',
-                value: store.hideBalance,
-                onChanged: (v) => store.setHideBalance(v),
-              ),
-              SettingsSwitchRow(
-                switchKey: const Key('settings-pin-lock'),
-                icon: AppIcons.lock,
-                title: 'PIN lock',
-                value: vault?.isEnabled ?? false,
-                onChanged: (on) {
-                  if (vault == null) return;
-                  _pinSheet(
-                    vault,
-                    on ? PinSheetMode.set : PinSheetMode.disable,
-                  );
-                },
-              ),
-              if (vault != null && vault.isEnabled)
-                SettingsRow(
-                  key: const Key('settings-change-pin'),
-                  icon: AppIcons.password,
-                  title: 'Change PIN',
-                  trailing: const SettingsChevron(),
-                  onTap: () => _pinSheet(vault, PinSheetMode.change),
-                ),
-              if (vault != null && vault.isEnabled && _bioSupported)
-                SettingsSwitchRow(
-                  switchKey: const Key('settings-fingerprint'),
-                  icon: AppIcons.fingerprint,
-                  title: 'Fingerprint',
-                  value: vault.biometric,
-                  onChanged: (v) => _toggleBio(vault, v),
-                ),
-            ],
-          ),
-
-          // ---------- data ----------
-          const SettingsSectionTitle('Data'),
-          SettingsCard(
-            children: [
-              if (_android)
-                SettingsRow(
-                  key: const Key('settings-tracking'),
-                  icon: AppIcons.sms,
-                  title: 'Automatic tracking',
-                  titleMaxLines: 2,
-                  subtitle: payApps.stopped
-                      ? 'Stopped by your phone'
-                      : payApps.available
-                      ? 'SMS and payment apps'
-                      : 'Bank SMS',
-                  subtitleColor: payApps.stopped ? colors.expense : null,
-                  trailing: store.smsToCheck > 0
-                      ? SettingsValue('${store.smsToCheck} to check')
-                      : const SettingsChevron(),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TrackingScreen(),
-                    ),
-                  ),
-                ),
-              SettingsRow(
-                key: const Key('settings-backup'),
-                icon: AppIcons.autoBackup,
-                title: 'Backup',
-                // A backup that stopped has to be seen without opening the page.
-                subtitle:
-                    autoBackup.problem?.text ?? 'Export, import and receipts',
-                subtitleColor: autoBackup.problem == null
-                    ? null
-                    : colors.expense,
-                trailing: autoBackup.on
-                    ? const SettingsValue('Auto')
-                    : const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
-                ),
-              ),
-              SettingsRow(
-                key: const Key('settings-link-pc'),
-                icon: AppIcons.computer,
-                title: 'Link to PC',
-                trailing: const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => UseOnComputerScreen(host: _lanHost),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // ---------- about ----------
-          const SettingsSectionTitle('About'),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                key: const Key('settings-version'),
-                icon: AppIcons.info,
-                title: 'Dhadda $kAppVersion',
-                subtitle: _builtOn(),
-                trailing: const _UpdateMark(),
-                onTap: () => appUpdates.state.value is UpdateNone
-                    ? showWhatsNewSheet(
-                        context,
-                        version: latestWhatsNewVersion,
-                        items: whatsNewFor(latestWhatsNewVersion)!,
-                      )
-                    : showUpdateCard(context),
-              ),
-              SettingsRow(
-                key: const Key('settings-private'),
-                icon: AppIcons.shield,
-                title: 'Private by design',
-                subtitle: 'Your data stays on this phone',
-                trailing: const SettingsChevron(),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PrivacyScreen()),
-                ),
-              ),
-              SettingsRow(
-                key: const Key('settings-licences'),
-                icon: AppIcons.licences,
-                title: 'Licences',
-                trailing: const SettingsChevron(),
-                onTap: () => showLicensePage(
-                  context: context,
-                  applicationName: 'Dhadda',
-                  applicationVersion: kAppVersion,
-                ),
-              ),
-            ],
-          ),
-
-          // ---------- erase ----------
-          const SizedBox(height: Spacing.xl),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                key: const Key('settings-erase'),
-                icon: AppIcons.deleteForever,
-                destructive: true,
-                title: 'Erase all data',
-                trailing: const SettingsChevron(destructive: true),
-                onTap: () => _erase(context, store),
-              ),
-            ],
+          SettingsRow(
+            icon: AppIcons.calendar,
+            title: 'Calendar',
+            note: store.calendarSystem == 'bs'
+                ? 'Calendar data for 2084 onward is an estimate and may '
+                      'be corrected in an update.'
+                : null,
+            trailing: PillSegments(
+              compact: true,
+              labels: const ['AD', 'BS'],
+              keys: const [
+                Key('settings-calendar-ad'),
+                Key('settings-calendar-bs'),
+              ],
+              selected: store.calendarSystem == 'bs' ? 1 : 0,
+              onChanged: (i) => store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
+            ),
           ),
         ],
+      ),
+
+      // ---------- home ----------
+      const SettingsSectionTitle('Home'),
+      SettingsCard(
+        children: [
+          SettingsRow(
+            key: const Key('settings-edit-home'),
+            icon: AppIcons.customize,
+            title: 'Edit home',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const EditHomeScreen())),
+          ),
+          SettingsRow(
+            key: const Key('settings-edit-insights'),
+            icon: AppIcons.insightChart,
+            title: 'Edit insights',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const EditInsightsScreen()),
+            ),
+          ),
+          if (_android)
+            SettingsRow(
+              key: const Key('settings-widgets'),
+              icon: AppIcons.widgets,
+              title: 'Widgets',
+              trailing: const SettingsChevron(),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WidgetPickerScreen()),
+              ),
+            ),
+          if (_android)
+            SettingsSwitchRow(
+              switchKey: const Key('settings-review-notify'),
+              icon: AppIcons.review,
+              title: 'Monthly review',
+              subtitle: 'Reminds you on the 1st at 9:00',
+              value: store.reviewNotify,
+              onChanged: (v) async {
+                await store.setReviewNotify(v);
+                // Asks for notification permission when turned on.
+                if (v) await Reminders.refresh(store, askPermission: true);
+              },
+            ),
+        ],
+      ),
+
+      // ---------- money ----------
+      const SettingsSectionTitle('Money'),
+      SettingsCard(
+        children: [
+          SettingsRow(
+            key: const Key('settings-accounts'),
+            icon: renderPaymentIcon('wallet'),
+            title: 'Payment methods',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AccountsScreen())),
+          ),
+          SettingsRow(
+            key: const Key('settings-auto-category'),
+            icon: AppIcons.sparkle,
+            title: 'Auto-category rules',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CategoryRulesScreen()),
+            ),
+          ),
+        ],
+      ),
+
+      // ---------- privacy ----------
+      const SettingsSectionTitle('Privacy'),
+      SettingsCard(
+        children: [
+          ValueListenableBuilder(
+            valueListenable: _vault,
+            builder: (context, at, _) {
+              final vault = at?.$1;
+              return SettingsRow(
+                key: const Key('settings-security'),
+                icon: AppIcons.lock,
+                title: 'Security',
+                subtitle: vault == null
+                    ? ''
+                    : !vault.isEnabled
+                    ? 'PIN lock and hidden amounts'
+                    : vault.biometric
+                    ? 'PIN and fingerprint are on'
+                    : 'PIN lock is on',
+                trailing: const SettingsChevron(),
+                onTap: vault == null ? null : () => _openSecurity(vault),
+              );
+            },
+          ),
+        ],
+      ),
+
+      // ---------- data ----------
+      const SettingsSectionTitle('Data'),
+      SettingsCard(
+        children: [
+          if (_android)
+            ListenableBuilder(
+              listenable: payApps,
+              builder: (context, _) => SettingsRow(
+                key: const Key('settings-tracking'),
+                icon: AppIcons.sms,
+                title: 'Automatic tracking',
+                titleMaxLines: 2,
+                subtitle: payApps.stopped
+                    ? 'Stopped by your phone'
+                    : payApps.available
+                    ? 'SMS and payment apps'
+                    : 'Bank SMS',
+                subtitleColor: payApps.stopped ? colors.expense : null,
+                trailing: Selector<ExpenseStore, int>(
+                  selector: (_, s) => s.smsToCheck,
+                  builder: (_, toCheck, _) => toCheck > 0
+                      ? SettingsValue('$toCheck to check')
+                      : const SettingsChevron(),
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TrackingScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ListenableBuilder(
+            listenable: autoBackup,
+            builder: (context, _) => SettingsRow(
+              key: const Key('settings-backup'),
+              icon: AppIcons.autoBackup,
+              title: 'Backup',
+              // A backup that stopped has to be seen without opening the page.
+              subtitle:
+                  autoBackup.problem?.text ?? 'Export, import and receipts',
+              subtitleColor: autoBackup.problem == null ? null : colors.expense,
+              trailing: autoBackup.on
+                  ? const SettingsValue('Auto')
+                  : const SettingsChevron(),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
+              ),
+            ),
+          ),
+          SettingsRow(
+            key: const Key('settings-link-pc'),
+            icon: AppIcons.computer,
+            title: 'Link to PC',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => UseOnComputerScreen(host: _lanHost),
+              ),
+            ),
+          ),
+        ],
+      ),
+
+      // ---------- about ----------
+      const SettingsSectionTitle('About'),
+      SettingsCard(
+        children: [
+          const _VersionRow(),
+          SettingsRow(
+            key: const Key('settings-private'),
+            icon: AppIcons.shield,
+            title: 'Private by design',
+            subtitle: 'Your data stays on this phone',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+          ),
+          SettingsRow(
+            key: const Key('settings-licences'),
+            icon: AppIcons.licences,
+            title: 'Licences',
+            trailing: const SettingsChevron(),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'Dhadda',
+              applicationVersion: kAppVersion,
+            ),
+          ),
+        ],
+      ),
+
+      // ---------- erase ----------
+      const SizedBox(height: Spacing.xl),
+      SettingsCard(
+        children: [
+          SettingsRow(
+            key: const Key('settings-erase'),
+            icon: AppIcons.deleteForever,
+            destructive: true,
+            title: 'Erase all data',
+            trailing: const SettingsChevron(destructive: true),
+            onTap: () => _erase(context, store),
+          ),
+        ],
+      ),
+    ];
+
+    return SettingsSwitchTheme(
+      child: ValueListenableBuilder(
+        valueListenable: _arrived,
+        builder: (context, arrived, _) => ListView(
+          controller: widget.scrollController,
+          padding: const EdgeInsets.fromLTRB(
+            Spacing.screen,
+            Spacing.sm,
+            Spacing.screen,
+            Spacing.block,
+          ),
+          // A screen ahead, so that flings don't hit a build spike at the edge;
+          // none of it while the page slides in.
+          scrollCacheExtent: ScrollCacheExtent.pixels(arrived ? 600 : 0),
+          children: rows,
+        ),
       ),
     );
   }
 
-  bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-
-  /// "Dec 16, 2026" from the build stamp (`YYYY-MM-DD (version+build)`).
-  String _builtOn() {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    final d = DateTime.tryParse(kBuildStamp.substring(0, 10));
-    if (d == null) return 'Built $kBuildStamp';
-    return 'Built ${months[d.month - 1]} ${d.day}, ${d.year}';
-  }
+  bool get _android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// One sheet for the account name and avatar. Tapping the account card,
   /// its avatar or the pencil all land here.
@@ -490,47 +480,12 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     _say('Currency set to $picked.');
   }
 
-  // ---------- PIN (4 digits) ----------
-
-  /// Set, change or disable through the one PIN sheet; the sheet does the
-  /// vault calls, the checks and the attempt throttle.
-  Future<void> _pinSheet(PinVault vault, PinSheetMode mode) async {
-    final result = await showPinPadSheet(context, vault: vault, mode: mode);
-    if (!mounted || result == null) return;
-    setState(() {});
-    _say(switch (result) {
-      PinSheetResult.enabled => 'PIN lock enabled.',
-      PinSheetResult.changed => 'PIN changed.',
-      PinSheetResult.disabled => 'PIN lock disabled.',
-    });
-  }
-
-  Future<void> _toggleBio(PinVault vault, bool on) async {
-    if (on) {
-      try {
-        final ok = await LocalAuthentication().authenticate(
-          localizedReason: 'Enable fingerprint unlock',
-          biometricOnly: true,
-        );
-        if (!ok) return;
-      } catch (_) {
-        _say('Fingerprint unavailable. Enrol one first.');
-        return;
-      }
-    }
-    await vault.setBiometric(on);
-    setState(() {});
-    _say(on ? 'Fingerprint unlock on.' : 'Fingerprint unlock off.');
-  }
-
   Future<void> _erase(BuildContext context, ExpenseStore store) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Erase everything?'),
-        content: const Text(
-          'Everything on this phone will be deleted.',
-        ),
+        content: const Text('Everything on this phone will be deleted.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -572,35 +527,56 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   }
 }
 
-/// The end of the version row: a dot before the chevron while a newer version
-/// is waiting.
-class _UpdateMark extends StatelessWidget {
-  const _UpdateMark();
+/// The version, and whether a newer one is waiting. Opens About.
+class _VersionRow extends StatelessWidget {
+  const _VersionRow();
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<UpdateState>(
     valueListenable: appUpdates.state,
-    builder: (context, state, chevron) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (state is! UpdateNone) ...[
-          Semantics(
-            label: 'Update available',
-            child: Container(
-              key: const Key('settings-update-dot'),
-              width: DesignTokens.noticeDot,
-              height: DesignTokens.noticeDot,
-              decoration: BoxDecoration(
-                color: AppColors.of(context).accent,
-                shape: BoxShape.circle,
-              ),
+    builder: (context, state, _) => SettingsRow(
+      key: const Key('settings-version'),
+      icon: AppIcons.info,
+      title: 'Dhadda $kAppVersion',
+      subtitle: state is UpdateFound
+          ? '${state.update.version} is out'
+          : appUpdates.upToDate
+          ? 'Up to date'
+          : 'Built ${builtOn()}',
+      trailing: _UpdateMark(waiting: state is! UpdateNone),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
+    ),
+  );
+}
+
+/// The end of the version row: a dot before the chevron while a newer version
+/// is waiting.
+class _UpdateMark extends StatelessWidget {
+  const _UpdateMark({required this.waiting});
+
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (waiting) ...[
+        Semantics(
+          label: 'Update available',
+          child: Container(
+            key: const Key('settings-update-dot'),
+            width: DesignTokens.noticeDot,
+            height: DesignTokens.noticeDot,
+            decoration: BoxDecoration(
+              color: AppColors.of(context).accent,
+              shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: Spacing.xs),
-        ],
-        chevron!,
+        ),
+        const SizedBox(width: Spacing.xs),
       ],
-    ),
-    child: const SettingsChevron(),
+      const SettingsChevron(),
+    ],
   );
 }

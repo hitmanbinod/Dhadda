@@ -48,6 +48,17 @@ class UpdateFailed extends UpdateFound {
   final UpdateProblem problem;
 }
 
+/// How a look for a newer version ended.
+enum UpdateCheck {
+  /// Not asked: off, asked a moment ago, or a copy that a store updates.
+  skipped,
+  upToDate,
+  found,
+
+  /// GitHub did not answer.
+  failed,
+}
+
 /// Asks GitHub for a newer version, downloads it when told to, and hands it to
 /// Android. Nothing is downloaded or installed without a tap.
 ///
@@ -77,8 +88,10 @@ class UpdateController {
   static const kLater = 'update_later_v1';
   static const kInstallAsked = 'update_install_asked_v1';
 
-  static const checkEvery = Duration(hours: 4);
-  static const laterFor = Duration(days: 3);
+  /// Long enough that going in and out of the app asks once, short enough that
+  /// a new version is there at the next real opening.
+  static const checkEvery = Duration(minutes: 15);
+  static const laterFor = Duration(days: 1);
 
   /// How long a tap on Install outlives a visit to Android's settings, which
   /// may close Dhadda.
@@ -106,7 +119,24 @@ class UpdateController {
   UpdateSetup? _setup;
   Future<UpdateSetup?>? _setupAsked;
   UpdateDownload? _download;
-  bool _checking = false;
+  Future<UpdateCheck>? _running;
+
+  final ValueNotifier<bool> _checking = ValueNotifier(false);
+
+  /// True while GitHub is being asked.
+  ValueListenable<bool> get checking => _checking;
+
+  /// When GitHub last answered; null before that, or once it is forgotten.
+  DateTime? get checkedAt => _checkedAt;
+  DateTime? _checkedAt;
+
+  /// Whether the last answer is fresh enough to say "Up to date".
+  bool get upToDate {
+    final at = _checkedAt;
+    if (at == null || _state.value is! UpdateNone) return false;
+    final ago = _now().difference(at);
+    return !ago.isNegative && ago < const Duration(days: 1);
+  }
 
   /// True when this copy updates itself; known after [start].
   bool get supported => _setup != null;
@@ -131,6 +161,7 @@ class UpdateController {
     }
     await prefs.remove(kFound);
     await prefs.remove(kCheckedAt);
+    _checkedAt = null;
     if (_state.value is UpdateAvailable) _state.value = const UpdateNone();
   }
 
@@ -142,6 +173,9 @@ class UpdateController {
     _started = true;
     if (!await ensureSupported()) return;
     final prefs = await SharedPreferences.getInstance();
+    if (prefs.getInt(kCheckedAt) case final int at) {
+      _checkedAt = DateTime.fromMillisecondsSinceEpoch(at);
+    }
     final kept = AppUpdate.decode(prefs.getString(kFound) ?? '');
     if (kept != null && versionIsBefore(currentAppVersion, kept.version)) {
       await _found(kept);
@@ -155,17 +189,35 @@ class UpdateController {
   }
 
   /// Asks GitHub, at most every [checkEvery] and only while checks are on.
-  Future<void> check() async {
-    if (_checking || !supported || !await checksOn) return;
-    if (_state.value is UpdateDownloading) return;
+  /// [asked] is a tap on "Check for updates": it always asks. A look that is
+  /// already under way answers both.
+  Future<UpdateCheck> check({bool asked = false}) async {
+    if (!supported) return UpdateCheck.skipped;
+    if (_running case final running?) return running;
+    if (_state.value is UpdateDownloading) return UpdateCheck.found;
+    if (!asked) {
+      if (!await checksOn) return UpdateCheck.skipped;
+      final prefs = await SharedPreferences.getInstance();
+      final now = _now();
+      final last = DateTime.fromMillisecondsSinceEpoch(
+        prefs.getInt(kCheckedAt) ?? 0,
+      );
+      // A clock set back must not stop checks until it catches up.
+      if (!last.isAfter(now) && now.difference(last) < checkEvery) {
+        return UpdateCheck.skipped;
+      }
+      if (_running case final running?) return running;
+    }
+    _checking.value = true;
+    return _running = _ask(asked).whenComplete(() {
+      _running = null;
+      _checking.value = false;
+    });
+  }
+
+  Future<UpdateCheck> _ask(bool asked) async {
     final prefs = await SharedPreferences.getInstance();
     final now = _now();
-    final last = DateTime.fromMillisecondsSinceEpoch(
-      prefs.getInt(kCheckedAt) ?? 0,
-    );
-    // A clock set back must not stop checks until it catches up.
-    if (!last.isAfter(now) && now.difference(last) < checkEvery) return;
-    _checking = true;
     final client = _client();
     try {
       final update = readRelease(
@@ -175,15 +227,19 @@ class UpdateController {
         abis: _setup!.abis,
       );
       await prefs.setInt(kCheckedAt, now.millisecondsSinceEpoch);
-      if (update == null) return;
-      if (!await checksOn || _state.value is UpdateDownloading) return;
+      _checkedAt = now;
+      if (update == null) return UpdateCheck.upToDate;
+      if (_state.value is UpdateDownloading) return UpdateCheck.found;
+      // Turned off while GitHub was answering.
+      if (!asked && !await checksOn) return UpdateCheck.skipped;
       await prefs.setString(kFound, update.encode());
       await _found(update);
+      return UpdateCheck.found;
     } catch (_) {
       // Offline or GitHub is busy: the next opening tries again.
+      return UpdateCheck.failed;
     } finally {
       client.close();
-      _checking = false;
     }
   }
 
@@ -286,7 +342,7 @@ class UpdateController {
   void cancel() => _download?.cancel();
 
   /// Whether to bring the card up unasked: something to download or install
-  /// that was not put off in the last three days.
+  /// that was not put off in the last day.
   Future<bool> shouldOffer() async {
     final now = _state.value;
     if (now is! UpdateAvailable && now is! UpdateReady) return false;
@@ -300,7 +356,7 @@ class UpdateController {
     return since.isAfter(_now()) || _now().difference(since) >= laterFor;
   }
 
-  /// Puts the card away for three days; the dot in Settings stays.
+  /// Puts the card away for a day; the dot in Settings stays.
   Future<void> later() async {
     final now = _state.value;
     if (now is! UpdateFound) return;

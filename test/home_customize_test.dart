@@ -488,12 +488,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.avatarStyle, 'character');
 
-      final hide = find.byKey(const Key('settings-hide-balance'));
-      await tester.ensureVisible(hide);
+      // Hide amounts is on the Security page now.
+      final security = find.byKey(const Key('settings-security'));
+      await tester.ensureVisible(security);
       await tester.pumpAndSettle();
-      await tester.tap(hide);
+      await tester.tap(security);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings-hide-balance')));
       await tester.pumpAndSettle();
       expect(store.hideBalance, isTrue);
+      await tester.tap(find.byKey(const Key('security-back')));
+      await tester.pumpAndSettle();
 
       final edit = find.byKey(const Key('settings-edit-home'));
       await tester.ensureVisible(edit);

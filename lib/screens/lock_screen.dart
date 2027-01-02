@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../security.dart';
-import '../theme/app_icons.dart';
-import '../theme/icon_tokens.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
@@ -14,7 +12,7 @@ import '../widgets/pin_pad.dart';
 Future<bool> unlockWithBiometrics(PinVault vault) async {
   try {
     final ok = await LocalAuthentication().authenticate(
-      localizedReason: 'Unlock Expense',
+      localizedReason: 'Unlock Dhadda',
       biometricOnly: true,
     );
     // Biometric success proves the user: reset PIN-failure delays too.
@@ -34,8 +32,9 @@ class LockedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Dhadda - Locked')),
-    body: LockScreen(vault: vault, onUnlock: onUnlock),
+    body: SafeArea(
+      child: LockScreen(vault: vault, onUnlock: onUnlock),
+    ),
   );
 }
 
@@ -72,23 +71,20 @@ class _LockScreenState extends State<LockScreen> {
 
   Future<void> _tryUnlock(String pin) async {
     setState(() => _checking = true);
-    // Let the 4th dot paint before verifying.
-    await Future<void>.delayed(const Duration(milliseconds: 150));
     // The payment sheet's engine may have counted failures since this one read.
     await widget.vault.prefs.reload();
     final t = widget.throttle ?? PinThrottle(widget.vault.prefs);
     final wait = t.delayRemaining();
     if (!mounted) return;
     if (wait > Duration.zero) {
-      _pad.clear();
-      _pad.shake();
+      _pad.reject();
       setState(() {
         _checking = false;
         _error = _waitText(wait);
       });
       return;
     }
-    final ok = widget.vault.verify(pin);
+    final ok = await widget.vault.verifyAside(pin);
     if (!mounted) return;
     if (ok) {
       await t.recordSuccess();
@@ -99,8 +95,7 @@ class _LockScreenState extends State<LockScreen> {
     await t.recordFailure();
     if (!mounted) return;
     final next = t.delayRemaining();
-    _pad.clear();
-    _pad.shake();
+    _pad.reject();
     setState(() {
       _checking = false;
       _error = next > Duration.zero
@@ -109,34 +104,52 @@ class _LockScreenState extends State<LockScreen> {
     });
   }
 
+  /// The fingerprint key: asks again after the first question was closed.
+  Future<void> _useFingerprint() async {
+    if (await unlockWithBiometrics(widget.vault) && mounted) widget.onUnlock();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final short = MediaQuery.sizeOf(context).height < 640;
+    // It scrolls only where the page is too low for the pad (a phone on its
+    // side, very large text); the keys work all the same.
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 300),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: Spacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 34,
-              backgroundColor: colors.accent.withValues(alpha: 0.14),
-              child: Icon(
-                renderIcon(AppIcons.lock),
-                size: AppIconLiterals.lockHeroIcon,
-                color: colors.accent,
+            if (!short) ...[
+              ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(Radii.card),
+                  child: Image.asset(
+                    'assets/icon/app_icon.png',
+                    width: 64,
+                    height: 64,
+                    cacheWidth: (64 * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(height: Spacing.lg),
+            ],
+            Semantics(
+              header: true,
+              child: Text(
+                'Enter your PIN',
+                style: AppType.sectionTitle.copyWith(color: colors.textPrimary),
               ),
             ),
-            const SizedBox(height: Spacing.lg),
-            Text(
-              'PIN',
-              style: AppType.title.copyWith(color: colors.textPrimary),
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: Spacing.xs),
             PinPad(
               controller: _pad,
               busy: _checking,
               error: _error,
+              onFingerprint: widget.vault.biometric ? _useFingerprint : null,
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
               },

@@ -113,7 +113,7 @@ void main() {
       PinVault.storageKey: PinVault.hashOf('1234'),
     });
     await pump(tester);
-    expect(find.text('Dhadda - Locked'), findsOneWidget);
+    expect(find.text('Enter your PIN'), findsOneWidget);
     expect(find.text('What was this for?'), findsNothing);
     for (final digit in ['1', '2', '3', '4']) {
       await tester.tap(find.text(digit));

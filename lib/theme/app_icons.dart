@@ -148,6 +148,8 @@ class AppIcons {
   static const IconData sms = DhaddaIcons.sms;
   static const IconData statement = DhaddaIcons.tableView;
   static const IconData question = DhaddaIcons.helpOutline;
+  static const IconData mail = DhaddaIcons.localPostOffice;
+  static const IconData phone = DhaddaIcons.phoneAndroid;
   static const IconData block = DhaddaIcons.block;
   static const IconData wallet = DhaddaIcons.accountBalanceWallet;
   static const IconData movedMoney = DhaddaIcons.swapHoriz;

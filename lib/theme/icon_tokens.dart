@@ -158,7 +158,6 @@ abstract final class AppIconLiterals {
   static const double avatarPhotoFrame = 188;
 
   /// Lock hero glyph.
-  static const double lockHeroIcon = 32;
 }
 
 /// Named-exception tile styles after Phase 3c.

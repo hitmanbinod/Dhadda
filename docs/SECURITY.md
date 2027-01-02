@@ -28,7 +28,11 @@ memory-inspection resistance, LAN confidentiality (Phase 5).
 - The PIN hash must never become, or derive, a database or backup key.
   Backup passphrases are independent user secrets (the UI refuses the idea
   that the app PIN qualifies).
-- The lock re-arms when the app leaves the foreground (`hidden`/`paused`).
+- The lock re-arms when the app leaves the foreground (`hidden`/`paused`), or
+  after the time chosen under "Lock after" (at most 15 minutes; at once unless
+  changed). While that time runs the page stays in memory and can show in
+  Android's list of recent apps. A closed app always opens locked, and a clock
+  set back locks.
   Re-locking also **pops every route pushed above the shell** (Sync, Add,
   Scan), because the lock gate replaces only `home`: a pushed pairing screen
   would otherwise stay mounted, visible and interactive above the locked
@@ -74,8 +78,10 @@ casual-snooper gate, not encryption.
 
 ## 5. Biometrics: behavior and limits
 
-- `local_auth`, `biometricOnly: true`, used in exactly two places: launch
-  fast-path (`main.dart`) and enabling the toggle (`menu_screen.dart`).
+- `local_auth`, `biometricOnly: true`, used in exactly two places:
+  `unlockWithBiometrics` (`lock_screen.dart`: at launch, once after each
+  re-lock, and the fingerprint key) and enabling the toggle
+  (`security_screen.dart`).
   No custom biometric storage anywhere.
 - Success unlocks the app and resets throttle delays (policy §4).
 - Failure/unavailable/enrolled-changed falls back to the PIN pad silently;

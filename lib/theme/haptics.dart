@@ -21,6 +21,9 @@ abstract final class Haptics {
     unawaited(_fire(HapticFeedback.selectionClick));
   }
 
+  /// One key of a keypad. Every key ticks, however fast they come.
+  static void key() => unawaited(_fire(HapticFeedback.selectionClick));
+
   static DateTime? _lastSelection;
   static final Duration _selectionGap = Duration(
     milliseconds: DesignTokens.motionSelectionGap.round(),

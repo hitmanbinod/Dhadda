@@ -33,8 +33,8 @@ fun widgetNumber(value: Double): String {
  * app's own private SQLite file and Flutter SharedPreferences with platform
  * APIs only — no plugin, no network, no new dependency.
  *
- * When a PIN lock is enabled or the app's Hide balance toggle is on, the
- * numeric values are masked. The widget never unlocks anything: tapping it
+ * While the app's Hide amounts is on, or a PIN lock is and Security > Hide in
+ * widgets was not turned off, the numeric values are masked. The widget never unlocks anything: tapping it
  * only opens the app, which shows the lock gate.
  */
 data class WidgetCategory(val name: String, val amount: Double)
@@ -86,6 +86,8 @@ data class WidgetData(
 object WidgetSnapshot {
     private const val PREFS = "FlutterSharedPreferences"
     private const val PIN_KEY = "flutter.expense_pin_hash_v1"
+    /** Security > Hide in widgets; on unless turned off. */
+    private const val HIDE_KEY = "flutter.expense_widget_hide_v1"
     private const val META_KEY = "flutter.expense_meta_v1"
     private const val SNAPSHOT_KEY = "flutter.widget_calendar_snapshot_v1"
 
@@ -137,7 +139,8 @@ object WidgetSnapshot {
 
         try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            hidden = !prefs.getString(PIN_KEY, "").isNullOrEmpty()
+            hidden = !prefs.getString(PIN_KEY, "").isNullOrEmpty() &&
+                prefs.getBoolean(HIDE_KEY, true)
             val meta = JSONObject(prefs.getString(META_KEY, "{}") ?: "{}")
             // Hide balance (eye / Settings) masks widgets too, not just Home.
             hidden = hidden || meta.optBoolean("hideBalance")

@@ -878,7 +878,13 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   `RowMenu` is the three-dots menu (Edit / Archive / Delete).
 - **showDeleteConfirm:** one delete dialog (title, one-line consequence, Cancel and Delete).
 - **PinPad / PinPadSheet:** PIN set, change and disable use one sheet with the lock screen's
-  keypad.
+  keypad. A key acts on touch and its whole cell is the key (104dp wide, 56 to 88dp high by
+  the screen); the circle is 14dp smaller than the row. Empty dots are 1.5dp rings, typed ones
+  the accent. A wrong PIN turns the dots red and shakes them once (no shake with reduced
+  motion); the next digit need not wait. Nothing in it changes size while a PIN is checked.
+  On a sheet the keys are `colors.track`, on the page `colors.card`.
+- **Lock screen:** app icon 64dp, "Enter your PIN", the keypad; no bar. The fingerprint key is
+  bottom left, only when Fingerprint is on.
 - **CheckCircle, DayLabel:** the shared tick circle and the shared day label of grouped
   rows.
 - **AppFilterChip `largeTarget`:** the chip keeps its 36dp look; the tap area and the one
@@ -938,7 +944,7 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   opens a picker) and `SheetPair`.
 - **Chooser sheet** (`showPopupChoice` / `showPopupChooser`, `popup_menu.dart`): every
   short list is a bottom sheet of 52dp `ChooserRow`s with hairlines between, an accent
-  tick on the current one and an optional caption. Anchored menus (overflow, account,
+  tick on the current one and an optional caption; `subtitle` says what the choice does. Anchored menus (overflow, account,
   filters) are unchanged.
 - **Category picker sheet** (`lib/widgets/category_picker_sheet.dart`): "Choose category",
   every category in four scrolling columns of the shared `ChoiceTile`, then "New";

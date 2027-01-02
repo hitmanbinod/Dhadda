@@ -43,6 +43,11 @@ void main() {
     return store;
   }
 
+  Future<void> openSecurity(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('settings-security')));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openBackup(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('settings-backup')));
     await tester.pumpAndSettle();
@@ -62,8 +67,7 @@ void main() {
       'Widgets',
       'Payment methods',
       'Auto-category rules',
-      'Hide amounts',
-      'PIN lock',
+      'Security',
       'Automatic tracking',
       'Backup',
       'Link to PC',
@@ -82,9 +86,10 @@ void main() {
     expect(find.textContaining('example.com'), findsNothing);
     expect(find.text('Dhadda $kAppVersion'), findsOneWidget);
     expect(find.text('Built Jan 2, 2027'), findsOneWidget);
-    // Change PIN and Fingerprint only appear while the lock is on.
-    expect(find.byKey(const Key('settings-change-pin')), findsNothing);
-    expect(find.byKey(const Key('settings-fingerprint')), findsNothing);
+    // On the Security page now.
+    for (final label in ['Hide amounts', 'PIN lock', 'Change PIN']) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
     expect(find.text('Export backup'), findsNothing);
   });
 
@@ -115,6 +120,7 @@ void main() {
   testWidgets('Hide amounts changes the live value', (tester) async {
     final store = await pump(tester);
     expect(store.hideBalance, isFalse);
+    await openSecurity(tester);
     await tester.tap(find.byKey(const Key('settings-hide-balance')));
     await tester.pumpAndSettle();
     expect(store.hideBalance, isTrue);
@@ -140,6 +146,16 @@ void main() {
     await pump(tester);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
+    await openSecurity(tester);
+    // What only makes sense with the lock on is not there without it.
+    for (final key in [
+      'settings-change-pin',
+      'settings-fingerprint',
+      'security-lock-after',
+      'security-widgets',
+    ]) {
+      expect(find.byKey(Key(key)), findsNothing, reason: key);
+    }
     await tester.tap(find.byKey(const Key('settings-pin-lock')));
     await tester.pumpAndSettle();
     expect(find.text('Set PIN'), findsOneWidget);
@@ -159,6 +175,24 @@ void main() {
     expect(vault.verify('2468'), isTrue);
     // Now the lock is on, Change PIN shows.
     expect(find.byKey(const Key('settings-change-pin')), findsOneWidget);
+
+    // "Lock after" keeps what is picked; hiding in widgets starts on.
+    expect(find.text('Immediately'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('security-lock-after')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lock-after-60')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 minute'), findsOneWidget);
+    expect(vault.lockAfter, const Duration(minutes: 1));
+    expect(vault.widgetsHidden, isTrue);
+    await tester.tap(find.byKey(const Key('security-widgets')));
+    await tester.pumpAndSettle();
+    expect(vault.widgetsHidden, isFalse);
+
+    // Settings says so without being opened again.
+    await tester.tap(find.byKey(const Key('security-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('PIN lock is on'), findsOneWidget);
   });
 
   testWidgets('Allowed senders opens a sheet that adds one', (tester) async {

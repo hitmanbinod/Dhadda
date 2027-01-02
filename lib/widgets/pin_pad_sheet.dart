@@ -71,9 +71,14 @@ class _PinPadSheetState extends State<PinPadSheet> {
     _Step.repeat => 'Repeat PIN',
   };
 
+  String get _hint => switch (_step) {
+    _Step.current => 'Enter the PIN you use now.',
+    _Step.first => 'Choose 4 digits you will remember.',
+    _Step.repeat => 'Enter the same 4 digits again.',
+  };
+
   void _reject(String message, {_Step? backTo}) {
-    _pad.clear();
-    _pad.shake();
+    _pad.reject();
     setState(() {
       _error = message;
       _busy = false;
@@ -100,7 +105,7 @@ class _PinPadSheetState extends State<PinPadSheet> {
         }
         setState(() => _busy = true);
         final changing = widget.mode == PinSheetMode.change;
-        await widget.vault.setPin(pin);
+        await widget.vault.setPinAside(pin);
         if (!mounted) return;
         Navigator.of(context).pop(
           changing ? PinSheetResult.changed : PinSheetResult.enabled,
@@ -116,14 +121,16 @@ class _PinPadSheetState extends State<PinPadSheet> {
       _reject('Too many attempts. Try again in ${s}s.');
       return;
     }
-    if (!widget.vault.verify(pin)) {
+    setState(() => _busy = true);
+    final ok = await widget.vault.verifyAside(pin);
+    if (!mounted) return;
+    if (!ok) {
       await throttle.recordFailure();
       if (!mounted) return;
       _reject('Wrong PIN.');
       return;
     }
     if (widget.mode == PinSheetMode.disable) {
-      setState(() => _busy = true);
       await widget.vault.clear();
       await widget.vault.setBiometric(false);
       if (!mounted) return;
@@ -134,6 +141,7 @@ class _PinPadSheetState extends State<PinPadSheet> {
     setState(() {
       _step = _Step.first;
       _error = null;
+      _busy = false;
     });
   }
 
@@ -142,6 +150,7 @@ class _PinPadSheetState extends State<PinPadSheet> {
     final colors = AppColors.of(context);
     return FormSheetShell(
       title: _title,
+      subtitle: _hint,
       footer: Align(
         alignment: Alignment.centerLeft,
         child: TextButton(
@@ -164,6 +173,7 @@ class _PinPadSheetState extends State<PinPadSheet> {
         Center(
           child: PinPad(
             controller: _pad,
+            keyColor: colors.track,
             busy: _busy,
             error: _error,
             onChanged: (_) {

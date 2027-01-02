@@ -13,3 +13,13 @@ String get currentAppVersion => appVersionOverride ?? kAppVersion;
 
 /// Human-readable build/date stamp. Format: YYYY-MM-DD (version+buildNumber).
 const kBuildStamp = '2027-01-02 (1.20.0+26)';
+
+/// "Jan 2, 2027" from [kBuildStamp].
+String builtOn() {
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final d = DateTime.parse(kBuildStamp.substring(0, 10));
+  return '${months[d.month - 1]} ${d.day}, ${d.year}';
+}

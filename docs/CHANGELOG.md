@@ -3,6 +3,18 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased — Security, About and updates
+
+- Settings > Security is a page of its own, with new choices: Lock after (at once, 30 seconds, 1, 5 or 15 minutes), Hide
+  in widgets, and Shake to hide, which hides or shows amounts.
+- Entering your PIN is quicker and surer: a key answers on touch, there are no gaps between keys, and quick or sliding
+  fingers count. The lock screen has a fingerprint key, and asks for your fingerprint each time it locks.
+- New About page, behind the version in Settings: Check for updates, the switch for automatic checks, What's new, and who
+  makes Dhadda. Email opens your mail app; Report a problem fills in your app and phone version.
+- Fixed: a new version could stay unseen for hours. Dhadda looks when you open it, at most every 15 minutes (it was four
+  hours), and the card is not lost when another page was open. Closing it puts it off one day, not three.
+- Settings opens more smoothly.
+
 ## 1.20.0 — 2027-01-02 (Ask right away)
 
 - Fixed: on the scan page the torch button lay under the back arrow, so it could not be tapped. It is at the right now,

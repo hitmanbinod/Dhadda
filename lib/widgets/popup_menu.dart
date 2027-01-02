@@ -703,6 +703,7 @@ Future<void> showPopupChooser(
 Future<T?> showPopupChoice<T>({
   required BuildContext context,
   required String title,
+  String? subtitle,
   required List<PopupItem> items,
 }) {
   return showModalBottomSheet<T>(
@@ -714,6 +715,7 @@ Future<T?> showPopupChoice<T>({
     shape: SheetStyle.shape(context),
     builder: (sheet) => FormSheetShell(
       title: title,
+      subtitle: subtitle,
       footer: null,
       children: [
         for (var i = 0; i < items.length; i++) ...[

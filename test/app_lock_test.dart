@@ -2,6 +2,10 @@ import 'package:expense/main.dart';
 import 'package:expense/screens/lock_screen.dart';
 import 'package:expense/security.dart';
 import 'package:flutter/material.dart';
+import 'package:expense/shake.dart';
+import 'package:expense/store.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,5 +79,118 @@ void main() {
       reason: 'pushed route must be popped when re-locking',
     );
     expect(find.byType(LockScreen), findsOneWidget, reason: 're-locked');
+  });
+
+  testWidgets('"Lock after" keeps the page for a short absence only', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final vault = PinVault(await SharedPreferences.getInstance());
+    await vault.setPin('1234');
+    await vault.setLockAfter(const Duration(minutes: 1));
+    await tester.pumpWidget(const ExpenseApp());
+    await tester.pumpAndSettle();
+    expect(find.byType(LockScreen), findsOneWidget, reason: 'locked at boot');
+    for (final d in '1234'.split('')) {
+      await tester.tap(find.text(d));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(LockScreen), findsNothing);
+    kRootNavigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('HALF WRITTEN')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    void leave() => _sendLifecycle(tester, [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    void comeBack() => _sendLifecycle(tester, [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+
+    leave();
+    await tester.pump(const Duration(seconds: 30));
+    comeBack();
+    await tester.pumpAndSettle();
+    expect(find.text('HALF WRITTEN'), findsOneWidget);
+    expect(find.byType(LockScreen), findsNothing);
+    // The first absence does not count towards the second.
+    await tester.pump(const Duration(seconds: 45));
+    expect(find.byType(LockScreen), findsNothing);
+
+    leave();
+    await tester.pump(const Duration(seconds: 61));
+    comeBack();
+    await tester.pumpAndSettle();
+    expect(find.text('HALF WRITTEN'), findsNothing);
+    expect(find.byType(LockScreen), findsOneWidget);
+  });
+
+  testWidgets('a shake hides amounts, and nothing while locked', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final vault = PinVault(await SharedPreferences.getInstance());
+    await vault.setPin('1234');
+    await vault.setShake(true);
+    final asked = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(Shake.channel, (call) async {
+      asked.add(call.method);
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(Shake.channel, null);
+      Shake.enabled.value = false;
+    });
+    Future<void> shake() async {
+      await messenger.handlePlatformMessage(
+        Shake.channel.name,
+        Shake.channel.codec.encodeMethodCall(const MethodCall('shake')),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    _sendLifecycle(tester, [AppLifecycleState.resumed]);
+    await tester.pumpWidget(const ExpenseApp());
+    await tester.pumpAndSettle();
+    final store = Provider.of<ExpenseStore>(
+      tester.element(find.byType(LockScreen)),
+      listen: false,
+    );
+    await shake();
+    expect(store.hideBalance, isFalse, reason: 'locked');
+    expect(asked, isNot(contains('start')));
+
+    for (final d in '1234'.split('')) {
+      await tester.tap(find.text(d));
+    }
+    await tester.pumpAndSettle();
+    expect(asked.last, 'start');
+    await shake();
+    expect(store.hideBalance, isTrue);
+    await shake();
+    expect(store.hideBalance, isFalse);
+
+    _sendLifecycle(tester, [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    await tester.pump();
+    expect(asked.last, 'stop', reason: 'the sensor rests in the background');
+    _sendLifecycle(tester, [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await tester.pumpAndSettle();
   });
 }

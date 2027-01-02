@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Local-only PIN vault. The PIN itself is never stored — only a
@@ -14,6 +15,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 class PinVault {
   static const storageKey = 'expense_pin_hash_v1';
   static const biometricKey = 'expense_biometric_v1';
+
+  /// How long the app can be left before it locks, in seconds; 0 is at once.
+  static const lockAfterKey = 'expense_lock_after_v1';
+
+  /// WidgetData.kt reads this one too.
+  static const widgetsHiddenKey = 'expense_widget_hide_v1';
+  static const shakeKey = 'expense_shake_hide_v1';
+
+  /// The choices of "Lock after".
+  static const lockAfterChoices = [
+    Duration.zero,
+    Duration(seconds: 30),
+    Duration(minutes: 1),
+    Duration(minutes: 5),
+    Duration(minutes: 15),
+  ];
   static const _legacySalt = 'expense-tracker::pin::v1';
 
   /// PBKDF2 iterations for new hashes. Chosen so verification stays
@@ -90,7 +107,50 @@ class PinVault {
     return matches(stored, pin);
   }
 
+  /// [verify] on another isolate: the 10,000 rounds take longer than a frame,
+  /// and would hold up the keypad's own motion.
+  Future<bool> verifyAside(String pin) {
+    final stored = prefs.getString(storageKey) ?? '';
+    if (stored.isEmpty) return Future.value(false);
+    if (hashInline) return Future.value(matches(stored, pin));
+    return compute(_matches, (stored, pin));
+  }
+
+  /// [setPin] with the hashing on another isolate.
+  Future<void> setPinAside(String pin) async => prefs.setString(
+    storageKey,
+    hashInline ? hashOf(pin) : await compute(hashOf, pin),
+  );
+
+  static bool _matches((String, String) ask) => matches(ask.$1, ask.$2);
+
+  /// Widget tests run in fake time, where another isolate never answers.
+  @visibleForTesting
+  static bool hashInline = false;
+
   Future<void> clear() => prefs.remove(storageKey);
+
+  Duration get lockAfter {
+    final seconds = prefs.getInt(lockAfterKey) ?? 0;
+    return seconds > 0 ? Duration(seconds: seconds) : Duration.zero;
+  }
+
+  Future<void> setLockAfter(Duration v) =>
+      prefs.setInt(lockAfterKey, v.inSeconds);
+
+  /// Whether the app has to lock, [away] after it was left. A clock that was
+  /// set back counts as too long.
+  bool locksAfter(Duration away) => away.isNegative || away >= lockAfter;
+
+  /// Home-screen widgets show dots while the lock is on. On unless turned off.
+  bool get widgetsHidden => prefs.getBool(widgetsHiddenKey) ?? true;
+
+  Future<void> setWidgetsHidden(bool v) => prefs.setBool(widgetsHiddenKey, v);
+
+  /// A shake hides or shows amounts.
+  bool get shake => prefs.getBool(shakeKey) ?? false;
+
+  Future<void> setShake(bool v) => prefs.setBool(shakeKey, v);
 
   bool get biometric => prefs.getBool(biometricKey) ?? false;
 

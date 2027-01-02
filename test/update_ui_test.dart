@@ -1,5 +1,8 @@
+import 'dart:convert';
+
+import 'package:expense/contact.dart';
 import 'package:expense/main.dart';
-import 'package:expense/screens/privacy_screen.dart';
+import 'package:expense/screens/about_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
@@ -7,12 +10,16 @@ import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/tokens.g.dart';
 import 'package:expense/updates/update_controller.dart';
 import 'package:expense/updates/update_download.dart';
+import 'package:expense/version.dart';
 import 'package:expense/widgets/glass_surface.dart';
 import 'package:expense/widgets/notice_card.dart';
 import 'package:expense/widgets/update_action.dart';
 import 'package:expense/widgets/update_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -268,47 +275,163 @@ void main() {
     final dot = find.byKey(const Key('settings-update-dot'));
     final row = find.byKey(const Key('settings-version'));
     expect(dot, findsNothing);
-    expect(find.text("What's new"), findsNothing);
     await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutScreen), findsOneWidget);
+    // A store's copy has no update rows.
+    expect(find.byKey(const Key('about-check')), findsNothing);
+    expect(find.byKey(const Key('about-update-checks')), findsNothing);
+    await tester.tap(find.byKey(const Key('about-whats-new')));
     await tester.pumpAndSettle();
     expect(find.text('Dhadda is up to date.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('whats-new-done')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('about-back')));
     updates.debugState = UpdateAvailable(testUpdate);
     await tester.pumpAndSettle();
     expect(dot, findsOneWidget);
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    expect(find.text('Software update'), findsOneWidget);
+    expect(find.text('9.1.0 is out'), findsOneWidget);
   });
 
-  testWidgets('Privacy: the switch is there only when the copy updates itself',
-      (tester) async {
-    phone(tester, const Size(393, 1600));
-    Future<void> open() async {
+  group('About', () {
+    Future<void> open(WidgetTester tester, {double text = 1}) async {
+      phone(tester, const Size(393, 1000));
+      platform.folder = 'unused';
       await tester.pumpWidget(
         MaterialApp(
-          key: UniqueKey(),
           theme: AppTheme.build(const Color(0xFF28638A), Brightness.light),
-          home: const PrivacyScreen(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(text)),
+            child: child!,
+          ),
+          home: const AboutScreen(),
         ),
       );
       await tester.pumpAndSettle();
     }
 
-    final row = find.byKey(const Key('privacy-update-checks'));
-    await open();
-    expect(row, findsNothing);
+    UpdateController answering(String version, void Function() onAsk) =>
+        appUpdates = UpdateController(
+          platform: platform,
+          client: () => MockClient((_) async {
+            onAsk();
+            return http.Response(
+              jsonEncode({
+                'version': version,
+                'notes': <Object>[],
+                'files': [
+                  {
+                    'name': 'dhadda-v$version-arm64-v8a.apk',
+                    'size': 31000000,
+                    'sha256': 'a' * 64,
+                  },
+                ],
+              }),
+              200,
+            );
+          }),
+        );
 
-    platform.folder = 'unused';
-    updates = useUpdates(platform);
-    await open();
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    // Below the fold, under the text above it.
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
-    await tester.tap(row);
-    await tester.pumpAndSettle();
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-    expect(await updates.checksOn, isFalse);
+    testWidgets('opening it asks, and a tap asks again at once', (
+      tester,
+    ) async {
+      var asked = 0;
+      answering('1.0.0', () => asked++);
+      await open(tester);
+      expect(asked, 1);
+      expect(find.text('Up to date · checked just now'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('about-check')));
+      await tester.pumpAndSettle();
+      expect(asked, 2);
+    });
+
+    testWidgets('no answer is said, and can be tried again', (tester) async {
+      appUpdates = UpdateController(
+        platform: platform,
+        client: () => MockClient((_) async => http.Response('', 503)),
+      );
+      await open(tester);
+      expect(find.textContaining('Couldn’t check'), findsOneWidget);
+      expect(find.textContaining('Up to date'), findsNothing);
+    });
+
+    testWidgets('a newer version takes the row and opens the card', (
+      tester,
+    ) async {
+      answering('9.1.0', () {});
+      appUpdates.debugState = UpdateAvailable(testUpdate);
+      await open(tester);
+      expect(find.text('Dhadda 9.1.0'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('about-update')));
+      await tester.pumpAndSettle();
+      expect(find.text('Software update'), findsOneWidget);
+    });
+
+    testWidgets('switched off, only a tap asks', (tester) async {
+      var asked = 0;
+      updates = answering('1.0.0', () => asked++);
+      await updates.setChecksOn(false);
+      await open(tester);
+      expect(asked, 0);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      await tester.tap(find.byKey(const Key('about-check')));
+      await tester.pumpAndSettle();
+      expect(asked, 1);
+      await tester.tap(find.byKey(const Key('about-update-checks')));
+      await tester.pumpAndSettle();
+      expect(await updates.checksOn, isTrue);
+    });
+
+    testWidgets('the email opens the mail app, or is copied', (tester) async {
+      var hasMail = true;
+      final sent = <Map<Object?, Object?>>[];
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(Contact.channel, (call) async {
+        if (call.method == 'phone') {
+          return {'model': 'Redmi Note 13', 'android': '15'};
+        }
+        sent.add(call.arguments as Map<Object?, Object?>);
+        return hasMail;
+      });
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (
+        call,
+      ) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(Contact.channel, null);
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+      await open(tester);
+      await tester.tap(find.byKey(const Key('about-email')));
+      await tester.pumpAndSettle();
+      expect(sent.single['to'], kDeveloperEmail);
+      expect(copied, isNull);
+
+      await tester.tap(find.byKey(const Key('about-report')));
+      await tester.pumpAndSettle();
+      final body = sent.last['body']! as String;
+      expect(body, contains(kBuildStamp));
+      expect(body, contains('Android 15'));
+      expect(body, contains('Redmi Note 13'));
+
+      hasMail = false;
+      await tester.tap(find.byKey(const Key('about-email')));
+      await tester.pumpAndSettle();
+      expect(copied, kDeveloperEmail);
+      expect(find.text('No mail app here. Address copied.'), findsOneWidget);
+    });
+
+    testWidgets('large text fits', (tester) async {
+      answering('1.0.0', () {});
+      await open(tester, text: 2);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

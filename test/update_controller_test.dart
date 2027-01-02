@@ -171,11 +171,11 @@ void main() {
     expect(Directory(platform.folder!).listSync(), hasLength(1));
   });
 
-  test('asks GitHub every four hours at most, across openings', () async {
+  test('asks GitHub every 15 minutes at most, across openings', () async {
     await started();
     expect(asked, 1);
     // Opened again soon after: the same update, without asking.
-    now = now.add(const Duration(hours: 3));
+    now = now.add(const Duration(minutes: 14));
     final again = await started();
     expect(again.state.value, isA<UpdateAvailable>());
     expect(
@@ -183,9 +183,34 @@ void main() {
       'Better',
     );
     expect(asked, 1);
-    now = now.add(const Duration(hours: 1));
+    now = now.add(const Duration(minutes: 1));
     await again.check();
     expect(asked, 2);
+  });
+
+  test('a tap asks at once, even switched off', () async {
+    version = '1.0.0';
+    final c = await started();
+    expect(c.upToDate, isTrue);
+    // Published a moment after the last look.
+    version = '9.1.0';
+    expect(await c.check(), UpdateCheck.skipped);
+    expect(await c.check(asked: true), UpdateCheck.found);
+    expect(c.state.value, isA<UpdateAvailable>());
+    expect(c.upToDate, isFalse);
+    await c.setChecksOn(false);
+    expect(c.state.value, isA<UpdateNone>());
+    expect(await c.check(asked: true), UpdateCheck.found);
+    busy = true;
+    expect(await c.check(asked: true), UpdateCheck.failed);
+    expect(c.checking.value, isFalse);
+  });
+
+  test('two looks at once ask once', () async {
+    final c = await started();
+    final before = asked;
+    await Future.wait([c.check(asked: true), c.check(asked: true)]);
+    expect(asked, before + 1);
   });
 
   test('a check that was turned away is tried at the next opening', () async {
@@ -283,12 +308,12 @@ void main() {
     expect(Directory(platform.folder!).listSync(), isEmpty);
   });
 
-  test('Later puts the card away for three days, for that version', () async {
+  test('Later puts the card away for a day, for that version', () async {
     final c = await started();
     expect(await c.shouldOffer(), isTrue);
     await c.later();
     expect(await c.shouldOffer(), isFalse);
-    now = now.add(const Duration(days: 2, hours: 23));
+    now = now.add(const Duration(hours: 23));
     expect(await c.shouldOffer(), isFalse);
     now = now.add(const Duration(hours: 1));
     expect(await c.shouldOffer(), isTrue);

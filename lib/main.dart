@@ -41,6 +41,7 @@ import 'widgets/whats_new_sheet.dart';
 import 'receipts.dart';
 import 'scroll_capture.dart';
 import 'security.dart';
+import 'shake.dart';
 import 'store.dart';
 import 'sync/ask_alerts.dart';
 import 'sync/ask_worker.dart';
@@ -52,6 +53,7 @@ import 'sync/reminders.dart';
 import 'sync/sms_scan.dart';
 import 'theme/app_theme.dart';
 import 'theme/font_licenses.dart';
+import 'theme/haptics.dart';
 import 'theme/looks.dart';
 import 'theme/shape.dart';
 import 'theme/palette.dart';
@@ -224,7 +226,7 @@ class _ThemedAppState extends State<_ThemedApp> {
       debugShowCheckedModeBanner: false,
       navigatorKey: kRootNavigatorKey,
       // The renderer policy times only frames of scrolling and route motion.
-      navigatorObservers: [RendererPolicy.routeObserver],
+      navigatorObservers: [RendererPolicy.routeObserver, _homeReturn],
       builder: (context, child) => NotificationListener<ScrollNotification>(
         onNotification: RendererPolicy.onScroll,
         child: child ?? const SizedBox.shrink(),
@@ -241,6 +243,18 @@ class _ThemedAppState extends State<_ThemedApp> {
     );
   }
 }
+
+/// Tells the shell that the page over it was closed.
+class _HomeReturn extends NavigatorObserver {
+  VoidCallback? onHome;
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute?.isFirst ?? false) onHome?.call();
+  }
+}
+
+final _homeReturn = _HomeReturn();
 
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
@@ -286,6 +300,15 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   bool _locked = false;
   PinVault? _vault;
 
+  /// When the app was left unlocked, while "Lock after" runs.
+  DateTime? _leftAt;
+  Timer? _lockTimer;
+
+  /// Set when it locks: coming back asks for the fingerprint once. Closing that
+  /// question also resumes the app, which must not ask it again.
+  bool _bioDue = false;
+  bool _bioAsking = false;
+
   static const _railLabels = ['Home', 'History', 'Insights', 'Ledger'];
 
   @override
@@ -312,6 +335,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _maybeCleanReceipts();
     appUpdates.state.addListener(_onUpdateState);
     store.saveFailures.addListener(_onSaveFailed);
+    Shake.enabled.addListener(_followShake);
+    _homeReturn.onHome = _onHome;
     WidgetsBinding.instance.addObserver(this);
     _initWidgets();
     _checkLock();
@@ -497,6 +522,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     appUpdates.state.removeListener(_onUpdateState);
+    Shake.enabled.removeListener(_followShake);
+    Shake.listen(false, _onShake);
+    if (_homeReturn.onHome == _onHome) _homeReturn.onHome = null;
+    _lockTimer?.cancel();
     _link.stop();
     _historyDay.dispose();
     _historySearch.dispose();
@@ -520,6 +549,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.resumed) {
+      // Inactive comes first on the way back, before anything is drawn.
+      _lockIfAway();
+    }
     if (state == AppLifecycleState.resumed) {
       if (_locked || !_built.contains(false)) {
         WidgetBridge.refresh();
@@ -534,6 +568,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       _autoSms(store);
       if (_locked) {
         _updatesDue = true;
+        _askFingerprintOnce();
       } else if (!_updatesDue) {
         _runUpdates();
       }
@@ -543,26 +578,87 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         autoBackup.save(context.read<ExpenseStore>());
         cancelDecidedAsks(context.read<ExpenseStore>());
       }
-      // Re-lock when the app leaves the foreground. Without this, the
-      // lock only guarded process death: background -> recents -> return
+      // Re-lock when the app leaves the foreground, or once it was left for as
+      // long as "Lock after" allows. Without this, the lock only guarded process death: background -> recents -> return
       // skipped the PIN/biometric entirely. Any lock screen showing a
       // moment later (e.g. lock-only-on-boot behavior in tests) is the
       // same contract: lock state re-derives from the vault.
       final vault = _vault;
       if (vault != null && vault.isEnabled) {
-        // Drop every pushed route before locking. The lock gate only replaces
-        // `home`; anything pushed onto the root navigator (SyncScreen with its
-        // pairing PIN and link secret, AddScreen) would otherwise stay mounted
-        // and interactive above it, so returning from the background would
-        // show the pairing screen instead of the PIN pad.
-        _popToRoot();
-        _selection.clear();
-        setState(() {
-          _locked = true;
-          _cameFrom = null;
-        });
+        if (_locked || vault.lockAfter == Duration.zero) {
+          _lock();
+        } else if (_leftAt == null) {
+          _leftAt = DateTime.now();
+          // Android may hold the timer back; coming back looks at the clock.
+          _lockTimer = Timer(vault.lockAfter, _lock);
+        }
       }
     }
+    _followShake();
+  }
+
+  void _lock() {
+    _endAway();
+    if (!mounted) return;
+    // Drop every pushed route before locking. The lock gate only replaces
+    // `home`; anything pushed onto the root navigator (SyncScreen with its
+    // pairing PIN and link secret, AddScreen) would otherwise stay mounted
+    // and interactive above it, so returning from the background would
+    // show the pairing screen instead of the PIN pad.
+    _popToRoot();
+    _selection.clear();
+    if (!_bioAsking) _bioDue = true;
+    setState(() {
+      _locked = true;
+      _cameFrom = null;
+    });
+    _followShake();
+  }
+
+  /// Back after "Lock after" ran out: locks before the page is drawn again.
+  void _lockIfAway() {
+    final left = _leftAt;
+    final vault = _vault;
+    if (left == null || vault == null) return;
+    if (vault.isEnabled && vault.locksAfter(DateTime.now().difference(left))) {
+      _lock();
+    } else {
+      _endAway();
+    }
+  }
+
+  void _endAway() {
+    _leftAt = null;
+    _lockTimer?.cancel();
+    _lockTimer = null;
+  }
+
+  void _unlock() {
+    setState(() => _locked = false);
+    _followShake();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
+  }
+
+  void _askFingerprintOnce() {
+    if (!_bioDue || !(_vault?.biometric ?? false)) return;
+    _bioDue = false;
+    _tryBiometric();
+  }
+
+  /// The sensor runs only while an unlocked Dhadda is in front.
+  void _followShake() => Shake.listen(
+    Shake.enabled.value &&
+        _lockChecked &&
+        !_locked &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+    _onShake,
+  );
+
+  void _onShake() {
+    final store = context.read<ExpenseStore>();
+    if (!mounted || _locked || !store.loaded) return;
+    store.setHideBalance(!store.hideBalance);
+    Haptics.confirm();
   }
 
   /// Pops every route above the first one. Safe to call when nothing is pushed
@@ -582,6 +678,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       _locked = v.isEnabled;
       _lockChecked = true;
     });
+    Shake.enabled.value = v.shake;
     // A cold-start shortcut was held while the PIN state was unknown. Now
     // that it is known, re-run it: it stays held when the vault is enabled.
     if (_quickAction != null ||
@@ -597,9 +694,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   Future<void> _tryBiometric() async {
     final v = _vault;
-    if (v == null || !await unlockWithBiometrics(v) || !mounted) return;
-    setState(() => _locked = false);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
+    if (v == null || _bioAsking) return;
+    _bioAsking = true;
+    final ok = await unlockWithBiometrics(v);
+    _bioAsking = false;
+    if (ok && mounted) _unlock();
   }
 
   void _go(int i) {
@@ -999,11 +1098,28 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     await appUpdates.start();
     if (await appUpdates.resumeInstall()) return;
     await appUpdates.check();
+    await _offerUpdate();
+  }
+
+  /// Something was open when a newer version was found.
+  bool _offerDue = false;
+
+  Future<void> _onHome() async {
+    if (!_offerDue) return;
+    // The page that was closed slides away first.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await _offerUpdate();
+  }
+
+  Future<void> _offerUpdate() async {
+    _offerDue = false;
     if (!await appUpdates.shouldOffer() || !mounted || _locked) return;
+    if (updateCardOpen) return;
     // Read without subscribing: the shell must not rebuild with the keyboard.
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
         (kRootNavigatorKey.currentState?.canPop() ?? true) ||
         View.of(context).viewInsets.bottom > 0) {
+      _offerDue = true;
       return;
     }
     await showUpdateCard(context);
@@ -1089,12 +1205,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (_locked && vault != null) {
       return LockedScreen(
         vault: vault,
-        onUnlock: () {
-          setState(() => _locked = false);
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _applyQuickAction(),
-          );
-        },
+        onUnlock: _unlock,
       );
     }
 

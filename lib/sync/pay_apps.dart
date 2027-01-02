@@ -133,6 +133,20 @@ class PayApps extends ChangeNotifier {
     if (await _status()) notifyListeners();
   }
 
+  /// What Settings shows: whether reading works or was stopped. Leaves out the
+  /// list of apps, whose icons Android draws anew each time, and tells the
+  /// screens only when the answer changed.
+  Future<void> refreshStopped() async {
+    final before = (available, stopped);
+    if (_running != null) return _running;
+    if (await _status()) {
+      await _reconnect();
+    } else {
+      stopped = false;
+    }
+    if (before != (available, stopped)) notifyListeners();
+  }
+
   /// Reads how things stand and the list of apps. A call during another one
   /// reads once more after it.
   Future<void> refresh() {
@@ -171,17 +185,22 @@ class PayApps extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (reading && !connected) {
-      if (await _call<bool>('reconnect') == true) connected = true;
-      await _status();
-    }
-    stopped = reading && !connected;
+    await _reconnect();
     final list = await _call<List<Object?>>('apps');
     apps = [
       for (final map in (list ?? const []).whereType<Map<Object?, Object?>>())
         PayApp.fromMap(map),
     ];
     notifyListeners();
+  }
+
+  /// A listener that Android let go is asked back before it counts as stopped.
+  Future<void> _reconnect() async {
+    if (reading && !connected) {
+      if (await _call<bool>('reconnect') == true) connected = true;
+      await _status();
+    }
+    stopped = reading && !connected;
   }
 
   /// The owner said yes to the explanation.

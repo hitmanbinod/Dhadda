@@ -485,9 +485,28 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   done row (calculator keys + round check on an amount box, the check alone on other
   fields); the check applies a valid sum, drops the keyboard and never saves.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
-  Appearance (its own page), AD/BS calendar, hide balance,
-  Edit Home, widget picker, currency, payment methods, category rules,
-  PIN/biometric, Data (Automatic tracking, Backup, Link to PC), About, Erase all.
+  Appearance (its own page), AD/BS calendar, Edit Home, widget picker, currency,
+  payment methods, category rules, Security, Data (Automatic tracking, Backup,
+  Link to PC), About, Erase all. The page is built once, before it slides in: a
+  live row listens for its own value (`Selector`, `ListenableBuilder`), never the
+  page for the store, and Android is asked (`autoBackup.check`,
+  `payApps.refreshStopped`) only when the slide is over
+  (`test/settings_open_speed_test.dart`).
+- **Security** (`security_screen.dart`): App lock (PIN lock, Fingerprint, Lock after,
+  Change PIN) and Amounts (Hide amounts, Hide in widgets, Shake to hide). Without a
+  PIN, the rows that need one are not there. Choices live in `PinVault`:
+  `expense_lock_after_v1` (seconds, 0 at first), `expense_widget_hide_v1` (on at first,
+  read by `WidgetData.kt`), `expense_shake_hide_v1` (off at first).
+- **Lock after** (`main.dart`): 0 locks on leaving, as before. Otherwise the time of
+  leaving is kept and the clock is read on `inactive`, before the page is drawn again;
+  a timer locks an app that keeps running. A closed app always opens locked.
+- **Shake** (`lib/shake.dart`, `ShakeBridge.kt`): the sensor runs only while an unlocked
+  Dhadda is in front and the switch is on. Four opposing pushes within a second count.
+- **About** (`about_screen.dart`, the version row): Check for updates, Check
+  automatically, What's new, the developer, Email, Report a problem. `lib/contact.dart`
+  and `ContactBridge.kt` open the mail app; the report holds the app version, Android
+  version and phone model, nothing else. Without a mail app the address is copied. Copies
+  without an updater have no update rows.
 - **Backup** (`backup_screen.dart`, from Settings > Data): export, encrypted
   export, Include receipts, Auto backup and its folder, both imports and the
   receipts' storage. A failed auto backup also shows on the Settings row.
@@ -688,7 +707,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `-P dhaddaUpdater=true`. A Play bundle, an unsigned (F-Droid) build, debug and profile builds and copies a
   store installed have no updater; `UpdateBridge.setup` then answers null and nothing asks GitHub.
 - **Flow** (`lib/updates/`, global `appUpdates`): `UpdateController.start` once the app is open and unlocked,
-  two seconds after the first frame; `check` at most every four hours, one request for the latest release's
+  two seconds after the first frame; `check` at most every 15 minutes (`check(asked: true)`, from About, always), one request for the latest release's
   `update.json` (version, files, notes), written by `tool/update_manifest.dart`. It is a plain download on
   purpose: `api.github.com` answers 60 questions an hour per internet address, which many phones can share
   (1.14.0 and 1.15.0 still ask there). A check that fails is tried at the next opening. State is one `ValueListenable<UpdateState>`: none, available, downloading,
@@ -704,7 +723,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   Android's package reader must see the same app id, a higher version code and the same signer
   (`UpdateBridge.kt`); then Android's installer asks the user and checks the signer itself.
 - **Prompts:** the card comes up by itself only on the tabs, with nothing open and no keyboard. Closing it any
-  way puts it off three days for that version. Android's one-time "Allow from this source" is explained
+  way puts it off a day for that version. If something was open, it comes up on the way back to the tabs. Android's one-time "Allow from this source" is explained
   first; a tapped Install carries on for ten minutes, even if Android closed Dhadda meanwhile.
 - Preferences (this phone only, not in backups): `update_check_v1`, `update_checked_at_v1`,
   `update_found_v1`, `update_later_v1`, `update_install_asked_v1`. Erase all data clears them.

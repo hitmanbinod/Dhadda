@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_icons.dart';
-import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
-import '../updates/update_controller.dart';
 import '../widgets/page_top_bar.dart';
-import '../widgets/settings_row.dart';
 
 /// The privacy policy. PRIVACY.md says the same; a test holds them together.
 const kPrivacySections = <({String title, String body})>[
@@ -66,9 +62,10 @@ const kPrivacySections = <({String title, String body})>[
     title: 'Updates',
     body:
         'When you open Dhadda, it asks GitHub for a newer version, at most '
-        'every four hours. GitHub sees your internet address, as any website '
-        'does. Your entries are never sent. A copy from an app store doesn’t '
-        'ask.',
+        'every 15 minutes, and again when you open About. You can switch this '
+        'off there; then it asks only when you tap “Check for updates”. GitHub '
+        'sees your internet address, as any website does. Your entries are '
+        'never sent. A copy from an app store doesn’t ask.',
   ),
   (
     title: 'Deleting',
@@ -79,7 +76,10 @@ const kPrivacySections = <({String title, String body})>[
   (
     title: 'Questions',
     body:
-        'Open an issue on Dhadda’s GitHub page: github.com/hitmanbinod/Dhadda',
+        'Write to binod45acharya@gmail.com, or open an issue on Dhadda’s GitHub '
+        'page: github.com/hitmanbinod/Dhadda. “Report a problem”, in About, '
+        'opens your mail app with the app version, Android version and phone '
+        'model filled in. You see it before you send it.',
   ),
 ];
 
@@ -92,27 +92,6 @@ class PrivacyScreen extends StatefulWidget {
 
 class _PrivacyScreenState extends State<PrivacyScreen> {
   final ScrollController _scroll = ScrollController();
-
-  /// Null while this copy is not known to update itself; then no switch.
-  bool? _checks;
-
-  @override
-  void initState() {
-    super.initState();
-    _readChecks();
-  }
-
-  Future<void> _readChecks() async {
-    if (!await appUpdates.ensureSupported()) return;
-    final on = await appUpdates.checksOn;
-    if (mounted) setState(() => _checks = on);
-  }
-
-  void _setChecks(bool on) {
-    Haptics.selection();
-    setState(() => _checks = on);
-    appUpdates.setChecksOn(on);
-  }
 
   @override
   void dispose() {
@@ -164,20 +143,6 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                           color: colors.textSecondary,
                         ),
                       ),
-                      if (section.title == 'Updates' && _checks != null) ...[
-                        const SizedBox(height: Spacing.md),
-                        SettingsCard(
-                          children: [
-                            SettingsSwitchRow(
-                              switchKey: const Key('privacy-update-checks'),
-                              icon: AppIcons.download,
-                              title: 'Check for updates',
-                              value: _checks!,
-                              onChanged: _setChecks,
-                            ),
-                          ],
-                        ),
-                      ],
                     ],
                   ],
                 ),

@@ -32,7 +32,7 @@ A statement you import is read on this phone. Dhadda keeps the entries you add, 
 
 ## Updates
 
-When you open Dhadda, it asks GitHub for a newer version, at most every four hours. GitHub sees your internet address, as any website does. Your entries are never sent. A copy from an app store doesn’t ask.
+When you open Dhadda, it asks GitHub for a newer version, at most every 15 minutes, and again when you open About. You can switch this off there; then it asks only when you tap “Check for updates”. GitHub sees your internet address, as any website does. Your entries are never sent. A copy from an app store doesn’t ask.
 
 ## Deleting
 
@@ -40,4 +40,4 @@ Erase all data, in Settings, removes what Dhadda keeps on this phone. Uninstalli
 
 ## Questions
 
-Open an issue on Dhadda’s GitHub page: github.com/hitmanbinod/Dhadda
+Write to binod45acharya@gmail.com, or open an issue on Dhadda’s GitHub page: github.com/hitmanbinod/Dhadda. “Report a problem”, in About, opens your mail app with the app version, Android version and phone model filled in. You see it before you send it.
