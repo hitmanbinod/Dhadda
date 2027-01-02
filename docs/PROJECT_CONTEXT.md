@@ -1072,7 +1072,8 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   `docs/history/DEAD_CODE.md`.
 - `lib/version.dart` now matches `pubspec.yaml` (`1.5.1`, stamp
   `2026-11-30 (1.5.1+8)`). The stale embedded Flutter-web bundle has been moved
-  to `archive/embedded-web-bundle/` (45 files, was `assets/webapp/`). It was
+  to `archive/embedded-web-bundle/` and removed from the repository on 2027-01-02
+  (45 files, was `assets/webapp/`; still in the git history). It was
   **not** a declared Flutter asset and was not loaded by the app:
   `lan_server.dart` serves `webapp/` directly (the old `phone_host_io.dart`
   path is unreachable — see `docs/history/DEAD_CODE.md`). The live phone-hosted UI is

@@ -3178,3 +3178,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Found: all 17 extra branches on `origin` hold nothing that is missing from `master` (`lan-sync` has 4 commits that are in `master` under other ids). Local `topbar-oneui` and `mock/motion-lab` each have one commit that is not in `master`.
 - Found: `docs/WORKFLOW.md` says to keep the repository private, but it is public. The store pictures in `fastlane/` still show the October design.
 - Gates: every relative link in the Markdown files resolves; analyze passes. No app code changed, so no build.
+- With the owner's yes: `archive/embedded-web-bundle` (45 generated files, 46 MB) removed, the commits pushed to `master`, 17 merged branches deleted on `origin`, the page's description and topics set, and the empty release notes of 1.15.0 to 1.20.0 filled from the changelog. Local branches and the `private` remote are as they were.
+
+## 2027-01-02 - AD | BS on Home switches the whole app
+- Branch: perf/lighter-app (not pushed). The owner wants to compare a month in both calendars from Home; the switch may be dropped for the global version.
+- A month picked in Home's list, or OK, sets `calendarSystem`; Cancel changes nothing. Other date cards still switch only themselves. This month stays this month in the other calendar, and another month comes back to itself.
+- Pitfall: Home jumps to today's month when the calendar changes; the pick has to mark the new calendar as seen first.
+- Checked on the Redmi Note 13: BS reached Home, History, Insights and Ledger, and AD came back. The computer page already did this; not tried again with it.

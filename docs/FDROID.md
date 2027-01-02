@@ -102,7 +102,7 @@ Flutter version moves to another NDK (`flutter.ndkVersion`), change both.
 For all builds: the list of libraries that Android's build tools encrypt for Google is left out of APKs
 (`dependenciesInfo`), because F-Droid's scanner rejects it; the scanner library has no build ID, which would differ per computer.
 
-F-Droid's scanner refuses ready-made binaries in the source. The old web bundle in `archive/` has seven, so the recipe
+F-Droid's scanner refuses ready-made binaries in the source. The old web bundle in `archive/` (gone since 2027-01-02) had seven, so the recipe
 removes that folder. Check after adding files: `node fdroid/scan_sim.js` (it reads the recipe; must say OK).
 
 **Anti-features:** none expected. **Rules to know:**

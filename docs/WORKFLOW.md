@@ -70,6 +70,6 @@ when the owner asks for a release. Never uninstall or clear app data.
   it contains personal context. Do not invent a remote URL.
 - Before any push, scan tracked files for `*.jks`, `*.keystore`, `key.properties`,
   `local.properties`, `.env`, tokens and passwords. Show the result to the owner.
-- Unmerged branches `lan-sync` and `topbar-oneui` contain behaviour/UI changes.
+- The local branches `lan-sync` and `topbar-oneui` (no longer on `origin`) contain behaviour/UI changes.
   Do not merge them as part of housekeeping; keep them until explicitly adopted.
 - `archive/` is reference only; never import from it into the app.
