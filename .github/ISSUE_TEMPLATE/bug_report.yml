@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Please remove real amounts, names and account numbers.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Also say what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open History
+        2. Tap ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Dhadda version
+      description: At the bottom of Settings
+      placeholder: 1.20.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots or anything else

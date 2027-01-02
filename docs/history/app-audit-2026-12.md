@@ -237,10 +237,10 @@ measurable waste. **low** = hygiene, docs, small waste.
   scripts.
 
 #### M10. Stale design and context docs
-- **Files:** `docs/DESIGN_SYSTEM.md` ("Category palette" paragraph); `docs/PROJECT_CONTEXT.md` §9; `design/PARITY.md:12`; `docs/ACCOUNT_VS_PAYMENT_AUDIT.md`
+- **Files:** `docs/DESIGN_SYSTEM.md` ("Category palette" paragraph); `docs/PROJECT_CONTEXT.md` §9; `design/PARITY.md:12`; `docs/history/ACCOUNT_VS_PAYMENT_AUDIT.md`
 - **Category:** docs vs code
 - **Evidence:** DESIGN_SYSTEM describes eight named colour keys from
-  `lib/theme/category_palette.dart` as live. `docs/DEAD_CODE.md` and grep
+  `lib/theme/category_palette.dart` as live. `docs/history/DEAD_CODE.md` and grep
   show zero importers, and PROJECT_CONTEXT says the sheet uses "the app's 12
   values in a 6x2 grid". PROJECT_CONTEXT §9 still quotes "740 passed, 4
   failed" (the session log is at 905). PARITY's "Last synced Android
@@ -333,7 +333,7 @@ measurable waste. **low** = hygiene, docs, small waste.
   as the favicon.
 
 #### L10. Known dead Dart code still present
-- **Files:** `lib/screens/web_access_screen.dart`, `lib/theme/category_palette.dart`, `lib/widgets/glass.dart`, `lib/sync/phone_host*.dart`, `lib/sync/cloud_sync.dart` (inventoried in `docs/DEAD_CODE.md`)
+- **Files:** `lib/screens/web_access_screen.dart`, `lib/theme/category_palette.dart`, `lib/widgets/glass.dart`, `lib/sync/phone_host*.dart`, `lib/sync/cloud_sync.dart` (inventoried in `docs/history/DEAD_CODE.md`)
 - **Category:** dead code
 - **Fix:** archive per `DEAD_CODE.md`, adjusting the tests it lists.
 

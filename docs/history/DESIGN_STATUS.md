@@ -3,8 +3,8 @@
 > **For AI models and maintainers:** this is the canonical, short-lived design
 > status. Update it in the **same commit** as any UI/layout/theme/navigation
 > change, and mark anything you did not actually run as **not verified**.
-> Detailed background lives in `docs/REPORT_ONE_HANDED_MODE.md` and
-> `docs/REPORT_APP_DESIGN.md`; this file is the current snapshot, not history.
+> Detailed background lives in `docs/history/REPORT_ONE_HANDED_MODE.md` and
+> `docs/history/REPORT_APP_DESIGN.md`; this file is the current snapshot, not history.
 
 Last updated: 2026-11-21 (HEAD `dcf20b4`, branch `web-parity`; latest UI work in the working tree).
 
@@ -62,7 +62,7 @@ Last updated: 2026-11-21 (HEAD `dcf20b4`, branch `web-parity`; latest UI work in
   small gap — do not add the nav-bar height here.
 - Home header lowered; `AnimatedSwitcher` blur bar after 120 px scroll.
 - Root-shell tab swiping removed; month paging direction-aware and animated.
-- Full details: `docs/REPORT_ONE_HANDED_MODE.md` (historical report of the
+- Full details: `docs/history/REPORT_ONE_HANDED_MODE.md` (historical report of the
   original `round2` work; the behaviour above is current).
 
 ## 4b. Settings screen anatomy (current)
@@ -103,7 +103,7 @@ When you change UI, layout, theme, navigation, or web packaging:
 1. Update this file in the **same commit**: add a row to §3, adjust §2/§4, and
    move or close any item in §5 that your change resolves.
 2. Update `docs/PROJECT_CONTEXT.md` (live handoff) and the detailed
-   `docs/REPORT_APP_DESIGN.md` / `docs/REPORT_ONE_HANDED_MODE.md` when the
+   `docs/history/REPORT_APP_DESIGN.md` / `docs/history/REPORT_ONE_HANDED_MODE.md` when the
    change is substantial enough to alter their descriptions.
 3. If you touch `assets/webapp/`, rerun `dart tool/build_embedded_web.dart`
    and `--check` so the embedded bundle version matches `pubspec.yaml`.

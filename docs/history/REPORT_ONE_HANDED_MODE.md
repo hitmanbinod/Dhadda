@@ -10,7 +10,7 @@ named commit. Tests were run locally; on-device behaviour was **not** verified
 > one-handed mode is **off by default** (an explicit `one_handed_choice_v1`
 > value is still honoured), `oneHandedBottomPadding` adds only a small gap
 > because the Scaffold body already ends at the bottom nav, and the AI-ish
-> title subtitles were removed. See `docs/DESIGN_STATUS.md` §4.
+> title subtitles were removed. See `docs/history/DESIGN_STATUS.md` §4.
 
 ---
 

@@ -1,4 +1,4 @@
-// Captures every menu in docs/menu-audit.md in light AND dark theme to
+// Captures every menu in docs/history/menu-audit.md in light AND dark theme to
 // build/visual_checks/menus/. Structural pass/fail stays in
 // menu_audit_geometry_test.dart; these PNGs are for visual review only.
 import 'dart:io';

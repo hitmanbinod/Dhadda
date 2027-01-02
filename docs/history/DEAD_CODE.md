@@ -27,15 +27,15 @@ targets a screen below.
   (:1447-1518). No test references it (the old
   `test/category_drilldown_test.dart` was removed with owner approval).
 - **Risk:** build-safe to remove together with the History import at
-  `history_screen.dart:40`; `docs/SCAN_REPORT.md:113` still lists it as live and
+  `history_screen.dart:40`; `docs/history/SCAN_REPORT.md:113` still lists it as live and
   is stale.
 
 ### `lib/screens/web_access_screen.dart` — `WebAccessScreen` (:16)
 - **Why unreachable:** no importer and no Settings row pushes it; cloud sync is
   shelved (`kEnableCloudSync = false`).
 - **Evidence:** zero importers in the live import graph; grep finds only the
-  class itself plus docs (`docs/SCAN_REPORT.md:121`,
-  `docs/PROJECT_CONTEXT.md:177`, `docs/CLEANUP_PLAN.md:89`,
+  class itself plus docs (`docs/history/SCAN_REPORT.md:121`,
+  `docs/PROJECT_CONTEXT.md:177`, `docs/history/CLEANUP_PLAN.md:89`,
   `design/LAN_PLAN.md:186`). Settings → Data opens **Link to PC** only
   (`menu_screen.dart:405-413`).
 - **Risk:** no test imports it; build-safe. Update the four docs above if
@@ -121,7 +121,7 @@ targets a screen below.
   `sw.js` precache (only `webapp/README.md` mentions them — UNVERIFIED for
   external tooling).
 - **Risk:** removing them before updating `sw.js` / `_headers` breaks offline
-  precache. `docs/CLEANUP_PLAN.md:84-87` recommends keeping and labelling them.
+  precache. `docs/history/CLEANUP_PLAN.md:84-87` recommends keeping and labelling them.
 
 ## 2. Dead members inside the live `lib/screens/history_screen.dart`
 

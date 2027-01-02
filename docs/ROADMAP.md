@@ -37,7 +37,7 @@
 
 ## Planned (recorded in existing docs, not started here)
 
-- Historical `docs/ROUND3_PLAN.md` and `docs/DESIGN_STATUS.md` list UI polish
+- Historical `docs/history/ROUND3_PLAN.md` and `docs/history/DESIGN_STATUS.md` list UI polish
   ideas; treat their branch/version references as historical and verify against
   code before acting on any item.
 - Items listed as "web pending" in `design/PARITY.md`.
@@ -66,10 +66,10 @@ phase 1 targets must be met.
 | Order | Phase | Content |
 |---|---|---|
 | 0 | Done | Benchmark vs PennyWise; review and fixes of the 23 commits (`1dd32c8`) |
-| 1 | Motion foundation (app-wide) | Done 2026-12-12 on `feat/motion-foundation`: shared page transition, selection pill (release glide), rolling amounts, meter fill-once, saved check, Home entrance stagger, haptics vocabulary. Empty states and the loading placeholder done 2026-12-12. Speed fixes done 2026-12-12 (lazy time zones, first-frame tab and theme, tab-hop rebuild, History memo and per-row items; unmeasured on the phone). Bars flat while scrolling (title bar and pinned filters as one surface) and renderer policy v2 done 2026-12-12. Frame gate passed 2026-12-12 for History, pages and tabs (`docs/perf/phase1-gate.md`). Still open: cold start on a release build (target ~550-600 ms), and the owner's final look on `.dev` |
+| 1 | Motion foundation (app-wide) | Done 2026-12-12 on `feat/motion-foundation`: shared page transition, selection pill (release glide), rolling amounts, meter fill-once, saved check, Home entrance stagger, haptics vocabulary. Empty states and the loading placeholder done 2026-12-12. Speed fixes done 2026-12-12 (lazy time zones, first-frame tab and theme, tab-hop rebuild, History memo and per-row items; unmeasured on the phone). Bars flat while scrolling (title bar and pinned filters as one surface) and renderer policy v2 done 2026-12-12. Frame gate passed 2026-12-12 for History, pages and tabs (`docs/history/phase1-gate.md`). Still open: cold start on a release build (target ~550-600 ms), and the owner's final look on `.dev` |
 | 2 | Screen passes, three releases (owner, 2026-12-13) | Home (+ onboarding) and Add → History and Insights → Ledger and Settings and pushed screens ("Coming soon" resolved, grouped rows) |
 | 3 | Planning | Safe to spend, bills with reminders, BS-aware spending calendar, savings goals, period review |
-| 4 | Capture | Four releases (owner, 2026-12-25): bank SMS (tested first; built 2026-12-26, 1.11.0, bank samples pending), payment app notifications, file import (eSewa statement, CSV; built 2026-12-27, 1.13.0, no real statement tried yet), bulk select in History (built 2026-12-27, 1.12.0). See `docs/PHASE4_CAPTURE_PLAN.md` |
+| 4 | Capture | Four releases (owner, 2026-12-25): bank SMS (tested first; built 2026-12-26, 1.11.0, bank samples pending), payment app notifications, file import (eSewa statement, CSV; built 2026-12-27, 1.13.0, no real statement tried yet), bulk select in History (built 2026-12-27, 1.12.0). See `docs/history/PHASE4_CAPTURE_PLAN.md` |
 | 5 | Engineering | Contrast and golden tests, migration test, Nepali localisation (needs owner OK for `flutter_localizations`) |
 | after 2 | Web | One parity sweep of `webapp/`; rows stay "web pending" until then |
 
@@ -100,7 +100,7 @@ stalls, and a shorter shared page transition (now ~450 ms to settle) that keeps
 jank under 3%. Keep what PennyWise lacks: tabs stay built (no switch hitch),
 and never open a sheet and the keyboard in the same moment.
 
-## Branches (see `docs/SCAN_REPORT.md` for the full map)
+## Branches (see `docs/history/SCAN_REPORT.md` for the full map)
 
 `master` was stale at `2afcd8f`; the current work line ran through
 `ui-refine → round2 → web-parity → web-v2 → widgets-v2 → sync`, then

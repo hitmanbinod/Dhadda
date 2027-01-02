@@ -10,7 +10,7 @@ been moved, deleted or archived in Phase 2.
 
 - `git status`: no modified tracked files; only 4 untracked paths
   (`Dhadda_Ledger_Tab_Prompt.md`, `dhadda-design-pack/`, `files/`,
-  `docs/SCAN_REPORT.md`). Worktree `topbar-oneui` is clean. Stash preserved.
+  `docs/history/SCAN_REPORT.md`). Worktree `topbar-oneui` is clean. Stash preserved.
 - Tag `backup-before-cleanup` created at `1dfc6c4`.
 - Full folder copy at `C:\Users\obino\Desktop\Dhadda_backup_20261129`
   (1,339 files / 78 MB), including `.git`, every untracked file and local

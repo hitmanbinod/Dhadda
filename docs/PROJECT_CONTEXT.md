@@ -532,8 +532,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   made-up readings.
 - **Calendar** (`widgets/calendar_dialog.dart`, through `showAppDatePicker` and
   `showRangePickerDialog`): one dialog for a day and a range, AD or BS. Its switch changes
-  that dialog only, not the calendar chosen in Settings: a BS month picked at Home while
-  Settings is AD opens the AD month its first day lies in.
+  that dialog only, not the calendar chosen in Settings. Home's month list is the exception:
+  a month picked there (or OK) also sets the app's calendar, so months can be compared in
+  both; Cancel changes nothing. The owner may drop the switch for the global version.
 - **About** (`about_screen.dart`, the version row): Check for updates, Check
   automatically, What's new, the developer, Email, Report a problem. `lib/contact.dart`
   and `ContactBridge.kt` open the mail app; the report holds the app version, Android
@@ -851,7 +852,7 @@ Rules and numbers: `docs/DESIGN_SYSTEM.md`.
 
 ### History + Insights pass (2026-12, Phase 2 release 2)
 
-Plan: `docs/PHASE2_HISTORY_INSIGHTS_PLAN.md`.
+Plan: `docs/history/PHASE2_HISTORY_INSIGHTS_PLAN.md`.
 
 - **Hide amounts** (`store.hideBalance`, persisted per device): `moneyOrHidden(v, hidden)` in
   `lib/format.dart` is the one way to print a figure. Masked places: History strip
@@ -1044,9 +1045,9 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 
 ## 9. Known issues (as observed in the code/docs)
 
-- `docs/ACCOUNT_VS_PAYMENT_AUDIT.md` is an **old** audit that says Ledger is not
+- `docs/history/ACCOUNT_VS_PAYMENT_AUDIT.md` is an **old** audit that says Ledger is not
   implemented; the code contradicts it. Trust this file instead.
-- `docs/DESIGN_STATUS.md` and `design/PARITY.md` contain older branch/HEAD
+- `docs/history/DESIGN_STATUS.md` and `design/PARITY.md` contain older branch/HEAD
   references and several "web pending" rows.
 - `webapp/css/tokens.css` is generated from `design/tokens.json` by
   `scripts/sync_tokens.py` (dark, light, system); do not edit it by hand.
@@ -1068,13 +1069,13 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   mode); `test/category_drilldown_test.dart` was deleted with owner approval
   because `CategoryEntriesScreen` is only reachable from dead History code.
   No goldens were updated; the unreachable code is inventoried in
-  `docs/DEAD_CODE.md`.
+  `docs/history/DEAD_CODE.md`.
 - `lib/version.dart` now matches `pubspec.yaml` (`1.5.1`, stamp
   `2026-11-30 (1.5.1+8)`). The stale embedded Flutter-web bundle has been moved
   to `archive/embedded-web-bundle/` (45 files, was `assets/webapp/`). It was
   **not** a declared Flutter asset and was not loaded by the app:
   `lan_server.dart` serves `webapp/` directly (the old `phone_host_io.dart`
-  path is unreachable — see `docs/DEAD_CODE.md`). The live phone-hosted UI is
+  path is unreachable — see `docs/history/DEAD_CODE.md`). The live phone-hosted UI is
   `webapp/`, a different artifact. `tool/build_embedded_web.dart` has no CI
   caller now. The F-Droid recipe removes that folder before building (docs/FDROID.md §6).
 - CI: `.github/workflows/build.yml` is the only workflow and runs on pushes to

@@ -15,7 +15,7 @@ Releases + F-Droid only.
 - Settings > Gestures is the page for all of these.
 - One calendar everywhere, in the middle of the screen and smaller than before, with an AD | BS switch in its corner. It is
   the same for a day and for a range, and the range can be picked in BS now.
-- A tap on the month at Home lists the months, in AD or BS; one more tap opens that month.
+- A tap on the month at Home lists the months; one more tap opens that month. AD | BS there switches the whole app, to compare a month in both calendars.
 - The calendar and the drops of the + move smoothly on slower phones too.
 - Entering your PIN is quicker and surer: a key answers on touch, there are no gaps between keys, and quick or sliding
   fingers count. The lock screen has a fingerprint key, and asks for your fingerprint each time it locks.
@@ -1051,7 +1051,7 @@ LAN / recovery copy, current-month entries for the collapse geometry, filter
 pill menu interactions, the event card's Edit/Share/Delete menu, and real rect
 non-overlap in one-handed mode. `test/category_drilldown_test.dart` was removed
 with owner approval (its screen is reachable only from dead History code); the
-dead code itself was not touched and is listed in `docs/DEAD_CODE.md`. No
+dead code itself was not touched and is listed in `docs/history/DEAD_CODE.md`. No
 goldens were updated and no app behaviour changed. Full `flutter test`:
 661 passed, 0 failed.
 

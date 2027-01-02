@@ -107,7 +107,7 @@ Off by default (Settings → Appearance turns it on). Moves the
 History/Insights/Lent segmented controls from the header to just above the
 bottom navigation bar via a shared `oneHandedBottomPadding` helper, which adds
 only a small gap because the Scaffold body already ends at the nav bar. Full
-detail in `docs/DESIGN_STATUS.md` §4.
+detail in `docs/history/DESIGN_STATUS.md` §4.
 
 ---
 

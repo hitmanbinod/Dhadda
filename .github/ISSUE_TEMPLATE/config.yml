@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/hitmanbinod/Dhadda/blob/master/SECURITY.md
+    about: Please report security problems privately.

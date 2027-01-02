@@ -865,7 +865,7 @@ Emoji tab before a pick, the preview keeps the selected icon.
 
 ### Ledger and Settings (2026-12, release 3)
 
-Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
+Plan: `docs/history/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 
 - **PageTopBar** (`lib/widgets/page_top_bar.dart`): the one compact 56dp header of every
   pushed page (48dp back, title 20, optional subtitle, `TopBarAction`s, hairline on scroll).

@@ -440,7 +440,7 @@ The saved colour stays the tile tint everywhere; only the **glyph** may lift.
 ### 13.8 Phase 6 cleanup (2026-12-10)
 
 Unreachable icon code removed after re-verifying zero references outside
-tests (evidence in `docs/DEAD_CODE.md` and the session log):
+tests (evidence in `docs/history/DEAD_CODE.md` and the session log):
 
 - `menuAddIcon` (`lib/widgets/menu_icons.dart`) - only the menu audit test
   referenced it; that test now uses `Icons.add`.

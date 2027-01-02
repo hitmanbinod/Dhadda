@@ -1,87 +1,101 @@
+<div align="center">
+
+<img src="assets/icon/app_icon.png" alt="Dhadda app icon" width="96">
+
 # Dhadda
 
-A minimal, offline-first, single-user expense tracker. No accounts, no cloud,
-no ads, no fees — financial data stays on your phone unless you explicitly
-export it. Android is the primary app; a phone-hosted browser UI lets you use
-the same data on any computer on the same Wi‑Fi.
+**A private, offline expense tracker for Android.**<br>
+No account, no cloud, no ads. Your records stay on your phone.
+
+[![Latest release](https://img.shields.io/github/v/release/hitmanbinod/Dhadda?label=release)](https://github.com/hitmanbinod/Dhadda/releases/latest)
+[![Build](https://github.com/hitmanbinod/Dhadda/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/hitmanbinod/Dhadda/actions/workflows/build.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
+[Download](https://github.com/hitmanbinod/Dhadda/releases/latest) · [Changelog](docs/CHANGELOG.md) · [Privacy](PRIVACY.md) · [Report a problem](https://github.com/hitmanbinod/Dhadda/issues/new/choose)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.png">
+  <img src="docs/images/screens-light.png" alt="The Home, History, Insights and Ledger tabs, with sample data">
+</picture>
+
+</div>
 
 ## Features
 
-- Expense/income entry: amount, category, merchant, note, date/time, receipt
-  photo, **Account** (whose books) and **Payment** method (how it was paid).
-- Four tabs: **Home** (month dashboard), **History** (search, filters, CSV),
-  **Insights** (customisable cards and PNG/PDF report), **Ledger** (loans,
-  split-bill groups, events).
-- Payment methods, auto-category rules, budgets, per-book accounts, events.
-- Nine Android home-screen widgets and four launcher shortcuts.
-- Privacy: 4-digit PIN + biometric unlock, hide-balance mode, opt-in SMS import.
-- Sync: record-level merge, link/relay codes, direct WiFi PIN sync, and a
-  phone-hosted LAN server ("Use on computer") with 6-digit pairing and
-  30-day/session-only computer trust.
-- Backups: local rolling snapshots, plain JSON export, optional encrypted
-  export, CSV export, restore/import.
-- Appearance: light/dark/system, 15 accents, Material You, AD/BS calendars,
-  one-handed mode, customisable Home and Insights.
+**Record**
+- Expenses and income with category, merchant, note, receipt photo and payment method.
+- Separate accounts for personal, business or anything else.
+- Optional automatic entries from bank SMS and payment app notifications, read only on the phone.
 
-See [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) for the complete,
-code-verified feature list and rules.
+**Plan and understand**
+- Budgets, a monthly limit, bills and savings goals.
+- Insights you can arrange, with a month in review.
+- Search and filters over the full history, with CSV export.
 
-## Repository map
+**Share costs**
+- Loans given and taken, with part payments.
+- Groups and split bills that show who pays whom.
+- Events, such as a trip, with their own totals. Share them as an image or PDF.
 
-| Path | Purpose |
-|---|---|
-| `android/` | Native Android app, nine widget providers, shortcuts, blue debug icon overlay. |
-| `lib/` | Flutter/Dart app: screens, widgets, state, data layer, sync, theme. |
-| `test/`, `integration_test/` | Widget/unit tests and device-only integration tests. |
-| `assets/` | Launcher art, nav SVGs, embedded Flutter-web bundle. |
-| `webapp/` | The active plain-JS web PWA served by the phone. See `webapp/README.md`. |
-| `web/` | Flutter-web HTML shell source. |
-| `design/` | Design contract, tokens, mocks, screenshots and HTML previews. |
-| `docs/` | All current documentation. Start with `PROJECT_CONTEXT.md`. |
-| `scripts/`, `tool/` | Deploy/sync helpers and Dart/Python generators. |
-| `fastlane/`, `fdroid/` | Release metadata for F-Droid and GitHub releases. |
-| `archive/` | Old experiments and superseded docs. Reference only. |
+**Make it yours**
+- Nine home-screen widgets and launcher shortcuts.
+- Light, dark and pure black themes, accent colours and a choice of fonts.
+- Gregorian (AD) and Bikram Sambat (BS) calendars.
 
-## Build and run the Android app
+**Use it on a computer**
+- Link a computer on the same Wi-Fi and open your data in its browser. The phone is the host; no server is involved.
 
-Requires Flutter 3.47.2 (`.fvmrc`), JDK 17 and the Android SDK.
+## Privacy
 
-```text
+Everything is stored on the phone, and there is no analytics or tracking. Dhadda goes online only to ask GitHub for a
+newer version, which you can switch off. You can lock the app with a PIN or fingerprint and encrypt your backups with a
+password. Read the full [privacy policy](PRIVACY.md).
+
+## Install
+
+Dhadda needs Android 7.0 or newer.
+
+1. Open the [latest release](https://github.com/hitmanbinod/Dhadda/releases/latest).
+2. Download `dhadda-vX.Y.Z-arm64-v8a.apk`, which fits most phones. If you are not sure, take `dhadda-vX.Y.Z.apk`, which
+   works on all of them but is larger.
+3. Open the file on your phone and allow the install.
+
+Dhadda then offers new versions inside the app. Each release has a `SHA256SUMS` file to check your download against.
+
+## Build from source
+
+You need Flutter 3.47.2 (pinned in [`.fvmrc`](.fvmrc)), JDK 17 and the Android SDK.
+
+```sh
+git clone https://github.com/hitmanbinod/Dhadda.git
+cd Dhadda
 flutter pub get
-flutter analyze --no-fatal-infos
 flutter test
 flutter build apk --debug
 ```
 
-Install the dev build on a connected phone:
+The debug build installs next to the released app, as `com.dhadda.expense.dev` with a blue icon. Signed builds are
+described in [docs/RELEASE.md](docs/RELEASE.md).
 
-```text
-adb devices
-adb install -r build\app\outputs\flutter-apk\app-debug.apk
-```
+## Project layout
 
-The debug build has package id `com.dhadda.expense.dev` and a **blue** icon.
-The release build (`com.dhadda.expense`, red icon) is built with
-`flutter build apk --release` and installed from `app-release.apk`; see
-[`docs/RELEASE.md`](docs/RELEASE.md) for signing. Never ship the blue icon.
+| Path | Contents |
+|---|---|
+| [`lib/`](lib) | The Flutter app: screens, widgets, storage and sync |
+| [`android/`](android) | Native Android code: widgets, SMS, notifications, shortcuts |
+| [`webapp/`](webapp) | The web page that the phone serves to a linked computer |
+| [`test/`](test), [`integration_test/`](integration_test) | Automated tests |
+| [`design/`](design) | Design tokens, icons and web parity |
+| [`docs/`](docs) | Architecture, security, release and design documents |
+| [`fastlane/`](fastlane), [`fdroid/`](fdroid) | Store listing and the F-Droid recipe |
 
-## Run the web UI
+Start with the [documentation index](docs/README.md) or the [architecture overview](docs/ARCHITECTURE.md).
 
-`webapp/` is static, so any static server works, for example:
+## Contributing
 
-```text
-python -m http.server 8099 --directory webapp
-```
+Bug reports and ideas are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report security problems
+privately as described in the [security policy](SECURITY.md).
 
-Then open `http://localhost:8099`. To use it with your real data, start
-**Settings → Use on computer** on the phone and pair with the 6-digit code.
+## License
 
-## Documentation
-
-- [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) — master context and rules.
-- [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — colours, type, spacing, components.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — code and data flow.
-- [`docs/WORKFLOW.md`](docs/WORKFLOW.md) — how to work safely on this repo.
-- [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/DECISIONS.md`](docs/DECISIONS.md).
-
-License: Apache-2.0. Distribution: GitHub releases; F-Droid is planned (`docs/FDROID_SUBMIT.md`).
+[Apache License 2.0](LICENSE)

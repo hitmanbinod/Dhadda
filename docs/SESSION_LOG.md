@@ -3171,3 +3171,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Measured on the Redmi Note 13 (profile build, Impeller, 120 Hz, drawing time per frame): opening 15 to 27 ms, now 2 to 5; the arrows 15 to 17, now 3 to 8; the drops of the + 13 to 21, now about 3. One frame of about 30 ms remains as the calendar opens, before anything moves: the picture of the page is taken in it.
 - Cause: the page behind (11 ms by itself) was drawn again for every frame, and a fade needs a layer of its own. `showStillDialog` and a `SnapshotWidget` in the shell hold the page as one picture. The blue pill also lagged behind the month's name, because its ink lay outside what moved.
 - Pitfall: `toImageSync` rounds the size up; draw it at its own size, not fitted to the screen.
+
+## 2027-01-02 - A cleaner repository page
+- Branch: perf/lighter-app (not pushed). The owner asked for a professional, clean repository on GitHub without unneeded branches.
+- Done: new README with pictures of the real tabs (drawn by a test, sample data), CONTRIBUTING, SECURITY, issue forms, a pull request template and `docs/README.md` as an index. 21 finished plans, audits and reports moved to `docs/history/`; paths to them updated everywhere except in this log.
+- Found: all 17 extra branches on `origin` hold nothing that is missing from `master` (`lan-sync` has 4 commits that are in `master` under other ids). Local `topbar-oneui` and `mock/motion-lab` each have one commit that is not in `master`.
+- Found: `docs/WORKFLOW.md` says to keep the repository private, but it is public. The store pictures in `fastlane/` still show the October design.
+- Gates: every relative link in the Markdown files resolves; analyze passes. No app code changed, so no build.

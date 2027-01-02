@@ -7,7 +7,7 @@ Where this file mentions them, `docs/PROJECT_CONTEXT.md` is what the app does.
 
 Approved by the owner on 2026-12-22 ("Build it"). Visual truth: `build/mocks/plan_v2.html`
 (git-ignored; boards 1 to 9, "proposed" frames). This file holds the rules the mock cannot show.
-Earlier design: `docs/PHASE3_PLANNING_PLAN.md` (goals section 5 still applies unless changed here).
+Earlier design: `docs/history/PHASE3_PLANNING_PLAN.md` (goals section 5 still applies unless changed here).
 
 The owner's bar: professional, minimal, consistent everywhere, very smooth, and nothing added
 "for the sake of it": a feature must work reliably, with its failure cases handled.

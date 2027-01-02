@@ -1,7 +1,7 @@
 # Phase 1 — Read-only repository scan
 
 > Paths in this report describe the repository **before** the Phase 3 cleanup.
-> Current locations are listed in `docs/CLEANUP_PLAN.md` and `archive/README.md`.
+> Current locations are listed in `docs/history/CLEANUP_PLAN.md` and `archive/README.md`.
 
 Date: 2026-11-29. Branch during scan: `ledger-tab` (HEAD moved from `ab4b5fc` to
 `1dfc6c4` while the scan was running — another session committed
@@ -251,8 +251,8 @@ Specific drift to fix during the documentation phase:
 | `AGENTS.md` §9 | tokens feed web via `scripts/sync_tokens.py` | script writes `design/tokens.css` + Dart; PWA loads `webapp/css/tokens.css` |
 | `PROJECT_STATUS.md:10` | "Branch: `round2` … nothing pushed" | `ledger-tab`; `origin` exists |
 | `PROJECT_CONTEXT.md` (root, 86 KB) | generated 2026-09-06; version `1.3.1+2`; SharedPreferences-only persistence; 49 tests; 4 tabs Home/History/Lent/Menu | current `1.5.1+8`, Drift v10, 4 tabs Home/History/Insights/Ledger, 111 tests, groups/QR/LAN sync |
-| `docs/DESIGN_STATUS.md:9` | last updated 2026-11-21, HEAD `dcf20b4`, branch `web-parity` | HEAD `1dfc6c4`, branch `ledger-tab` |
-| `docs/ACCOUNT_VS_PAYMENT_AUDIT.md` | "no `Ledger` class … Not implemented", snapshot v1, DB v3 | `Ledger`/`ledgerId` implemented, snapshot v2, DB v10 |
+| `docs/history/DESIGN_STATUS.md:9` | last updated 2026-11-21, HEAD `dcf20b4`, branch `web-parity` | HEAD `1dfc6c4`, branch `ledger-tab` |
+| `docs/history/ACCOUNT_VS_PAYMENT_AUDIT.md` | "no `Ledger` class … Not implemented", snapshot v1, DB v3 | `Ledger`/`ledgerId` implemented, snapshot v2, DB v10 |
 | `design/PARITY.md:12` | last synced `9d822dc` (2026-11-26) | later UI commits exist; several rows "web pending" |
 | `design/PARITY.md:14` | "Prompt 3 (branch `lan-sync`, in progress)" | `ledger-tab`; LAN mode is implemented |
 | `design/WEB_RECON.md:9` | `index.html` loads `app.css`, `boot.js`, `demo.js`, root `tokens.css` | loads `css/*` and modular `js/*` |

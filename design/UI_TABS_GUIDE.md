@@ -2,8 +2,8 @@
 
 > Use this with the screenshots of Home, History, Insights and Lent. It describes
 > the **current source** (including staged, not-yet-committed changes) on branch
-> `widgets-v2`. Older prose docs (`docs/DESIGN_STATUS.md`,
-> `docs/REPORT_APP_DESIGN.md`) are partly stale; this file follows the code.
+> `widgets-v2`. Older prose docs (`docs/history/DESIGN_STATUS.md`,
+> `docs/history/REPORT_APP_DESIGN.md`) are partly stale; this file follows the code.
 > Source files live under `lib/`; tokens come from `design/tokens.json`.
 
 ## 0. App shell — `lib/main.dart`
