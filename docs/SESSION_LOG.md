@@ -3090,3 +3090,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Checked the unsigned `dhadda-v1.19.0-fdroid.apk` of run 53267602841: unsigned, no updater permission, 16 KB aligned, all three phone types, no build IDs in our own libraries. SQLite has the same source, 330 functions and options as the ready-made one in every type.
 - Found and fixed: GitHub compiled SQLite with its own older NDK (clang 18.0.4), F-Droid would use the recipe's r28c (clang 19.0.1), so the files could never have been identical. The job now sets the NDK and stops if SQLite was compiled with another.
 - Not done: the changed job has not run (needs a push). Identical files on two computers are still not shown.
+
+## 2027-01-02 - The corrected F-Droid build passed
+- Branch: perf/lighter-app, pushed at 706e768 with the owner's yes. No release, master unchanged.
+- Result: run 53274676652 passed: web, test (2460 passed, 1 skipped), goldens, apk, fdroid; `draft` skipped. The fdroid job's own check confirms SQLite was compiled with NDK 28.2.13676358 for all three phone types.
+- Not done: signing that file (first at the next release), opening it on a phone, and the comparison with F-Droid's own build (needs the owner's GitLab account).
