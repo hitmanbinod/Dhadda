@@ -9,6 +9,9 @@ Releases + F-Droid only.
   level with the arrow.
 - Fixed: a QR code that filled the box on the scan page was not read until the phone moved. The box is in the middle of
   the screen now, and all of it is read.
+- Health is pink now instead of green, on the phone and the computer page. A colour you chose yourself stays.
+- Fixed: a utility payment through eSewa could be filed under Health. One eSewa payment set the category of all later ones.
+  Payment apps (eSewa, Khalti, PayPal and others) no longer count as the shop. Entries already saved stay as they are.
 - The app file no longer carries a list of libraries that only Google can read. Releases get an extra file for F-Droid.
 
 ## 1.19.0 — 2027-01-01 (Backups that hold everything)

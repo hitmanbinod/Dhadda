@@ -274,13 +274,16 @@
     } else {
       var c = ed.record;
       var icon = emoji ? c.icon : (pk.icon === pk.startIcon ? c.icon : pk.icon);
-      record = W.copy(c, { name: name, icon: icon, color: pk.color ? pk.color : c.color });
+      var old = data.glyphs.categories[c.id] || {};
+      // As pickedCategoryColor in lib/models.dart: the phone draws Health's old green as pink.
+      var picked = c.id === 'health' && pk.color === 0xFF2E7D32 ? pk.color + 1 : pk.color;
+      record = W.copy(c, { name: name, icon: icon, color: picked || c.color });
+      var shown = picked || (typeof old.color === 'number' ? old.color : c.color);
       rows.push({ t: 'cat', id: c.id, data: record });
       var had = data.glyphs.categories[c.id] && data.glyphs.categories[c.id].emoji;
       if (emoji || had) rows.push({ t: 'settings', id: 'categoryEmoji', data: { value: (function () { var o = {}; o[c.id] = emoji; return o; })() } });
-      var old = data.glyphs.categories[c.id] || {};
-      glyph = emoji ? { emoji: emoji, color: record.color }
-        : { cp: pk.icon === pk.startIcon && old.cp != null ? old.cp : pk.cp, symbol: pk.icon === pk.startIcon ? old.symbol : undefined, color: record.color };
+      glyph = emoji ? { emoji: emoji, color: shown }
+        : { cp: pk.icon === pk.startIcon && old.cp != null ? old.cp : pk.cp, symbol: pk.icon === pk.startIcon ? old.symbol : undefined, color: shown };
       id = c.id;
     }
     lastSaved = id;

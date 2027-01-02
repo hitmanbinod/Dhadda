@@ -184,6 +184,28 @@ void main() {
     expect(_guess(g, merchant: 'Sita Rai'), 'other');
   });
 
+  test('a payment app is not a merchant', () {
+    final g = _guesser(
+      entries: [
+        _entry('health', merchant: 'eSewa', note: 'aushadhi'),
+        _entry('health', merchant: 'eSewa', note: 'Utility payment'),
+        _entry('health', merchant: 'eSewa', note: 'Utility payment'),
+        _entry('health', merchant: 'Google Pay'),
+      ],
+    );
+    expect(_guess(g, merchant: 'eSewa', note: 'Utility payment'), 'bills');
+    expect(_guess(g, merchant: 'eSewa', note: 'chiya'), 'food');
+    expect(_guess(g, merchant: 'eSewa'), 'other');
+    expect(_guess(g, merchant: 'Google Pay'), 'other');
+  });
+
+  test('a rule still decides for a payment app', () {
+    final g = _guesser(
+      rules: const [CategoryRule(id: '1', text: 'esewa', categoryId: 'rent')],
+    );
+    expect(_guess(g, merchant: 'eSewa', note: 'Utility payment'), 'rent');
+  });
+
   test('Other teaches nothing', () {
     final g = _guesser(
       entries: [

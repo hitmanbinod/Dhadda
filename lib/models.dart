@@ -113,8 +113,24 @@ class Category {
     return resolveStoredIcon(icon, fallback: Icons.category_outlined);
   }
 
-  Color get colorValue => Color(color);
+  /// The colour drawn for it. Health was seeded green until 1.19.0; that stored
+  /// value is drawn pink and never rewritten.
+  int get shownColor =>
+      id == 'health' && color == _oldHealthGreen ? kHealthPink : color;
+
+  Color get colorValue => Color(shownColor);
 }
+
+const _oldHealthGreen = 0xFF2E7D32;
+
+/// The palette's pink (`category` in design/tokens.json): Shopping has the
+/// deep one.
+const kHealthPink = 0xFFEE9DB9;
+
+/// What to store when [color] is picked for category [id]. Green picked for
+/// Health is kept one step off the old seed, so that it stays green.
+int pickedCategoryColor(String id, int color) =>
+    id == 'health' && color == _oldHealthGreen ? color + 1 : color;
 
 /// Added after v1.0: existing installs receive it via migration in load().
 Category fuelDefault() => Category(
@@ -226,7 +242,7 @@ List<Category> defaultCategories() => [
           id: 'health',
           name: 'Health',
           icon: Icons.favorite.codePoint,
-    color: 0xFF2E7D32,
+    color: kHealthPink,
   ),
       educationDefault(),
       funDefault(),

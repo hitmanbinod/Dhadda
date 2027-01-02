@@ -577,7 +577,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   the owner's bank and `ESEW-` is eSewa.
 - **Categories** (`lib/sync/category_guess.dart`): rules, then what past entries with the same
   merchant or words got, then a category's own name, then word lists; else Other. On the phone,
-  nothing sent anywhere. The Add screen still uses rules only.
+  nothing sent anywhere. The Add screen still uses rules only. Payment apps (`_goBetweens`: eSewa, Khalti...)
+  and the word "utility", which Dhadda writes itself, teach nothing.
 - **Speed:** messages are read on the main isolate in 6 ms slices and kept in memory, so a second
   scan reads only new ones. Debug builds print the times.
 - **Sorting** (`lib/sync/capture_sort.dart`, `sortCaptures`): Ready, Check first, Moved and Left
@@ -910,6 +911,8 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - **Default categories:** Food & Drinks, Travel, Fuel, Rent, Shopping, Bills, Health, Education, Fun, Other. An older
   install gets the new name (only if still "Food") and the two new ones once (`expense_default_categories_v2`).
   Restoring an older backup keeps that backup's own list.
+- **Health is pink** (`kHealthPink`). The old seed green stays stored and is drawn pink (`Category.shownColor`): draw with
+  `colorValue` or `shownColor`, never `color`. Green picked by hand is stored one step off (`pickedCategoryColor`).
 
 ### Android scrolling screenshots
 

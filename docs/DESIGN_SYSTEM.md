@@ -109,7 +109,7 @@ screen and in every state. A screen never restyles its own copy.
   and Undo; 5 seconds, swipe sideways or down. `SnackBarInset` keeps it above
   the nav capsule or a pinned button.
 - **Seed category glyphs** (`categoryGlyph` in `widgets/category_icon.dart`):
-  Gift gift box, Bonus trophy, Salary the display currency (`SymbolGlyph` text
+  Health pink (`#EE9DB9`) where its old green is stored, Gift gift box, Bonus trophy, Salary the display currency (`SymbolGlyph` text
   where Material has no glyph, e.g. रू and AED). Stored values never change.
 - **Keyboard:** anything that opens over a form and is not typing (viewer,
   gallery, camera) calls `dropKeyboard()` first.

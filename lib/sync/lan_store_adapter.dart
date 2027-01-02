@@ -229,7 +229,7 @@ class ExpenseLanDataStore implements LanDataStore {
     for (final c in store.categories) {
       final emoji = CategoryEmoji.of(c.id);
       if (emoji != null && emoji.isNotEmpty) {
-        categories[c.id] = {'emoji': emoji, 'color': c.color};
+        categories[c.id] = {'emoji': emoji, 'color': c.shownColor};
         continue;
       }
       final g = categoryGlyph(c);
@@ -237,7 +237,7 @@ class ExpenseLanDataStore implements LanDataStore {
       categories[c.id] = {
         'cp': icon.codePoint,
         if (g.symbol != null) 'symbol': g.symbol,
-        'color': c.color,
+        'color': c.shownColor,
       };
     }
     final accounts = <String, dynamic>{};

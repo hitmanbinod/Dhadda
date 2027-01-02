@@ -51,7 +51,9 @@
       if (glyph && glyph.emoji && kind === 'category') { st.tab = 'emoji'; st.emoji = glyph.emoji; }
       st.icon = record.icon || (choices[0] && choices[0].v) || 0;
       st.cp = glyph && typeof glyph.cp === 'number' ? glyph.cp : null;
-      st.color = (g.colors || []).indexOf(record.color) >= 0 ? record.color : 0;
+      // What the phone draws, which for an old Health differs from the record.
+      st.shown = glyph && typeof glyph.color === 'number' ? glyph.color : record.color;
+      st.color = (g.colors || []).indexOf(st.shown) >= 0 ? st.shown : 0;
     } else {
       // The phone's New category/event sheet opens on its first icon and teal.
       st.icon = choices[0] ? choices[0].v : 0;
@@ -65,7 +67,7 @@
 
   function previewHtml(st) {
     var g = pick();
-    var color = st.kind === 'account' ? '' : '--c:' + hex(st.color || (st.record && st.record.color) || 0xFF607D8B) + ';';
+    var color = st.kind === 'account' ? '' : '--c:' + hex(st.color || st.shown || (st.record && st.record.color) || 0xFF607D8B) + ';';
     var inner;
     if (st.tab === 'emoji' && st.emoji) inner = '<span class="emo" style="font-size:32px">' + esc(st.emoji) + '</span>';
     else if (st.kind === 'account') {

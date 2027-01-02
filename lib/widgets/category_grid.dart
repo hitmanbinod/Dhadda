@@ -185,7 +185,9 @@ Future<void> editCategorySheet(
         initialIconValue: emoji ?? 'code:${glyph.icon.codePoint}',
         initialSymbol: glyph.symbol,
         showColorPicker: true,
-        initialColorValue: kColorChoices.contains(c.color) ? c.color : 0,
+        initialColorValue: kColorChoices.contains(c.shownColor)
+            ? c.shownColor
+            : 0,
         showBudgetField: true,
         initialBudget: store.budgetFor(c.id),
         existingNames: store
@@ -213,7 +215,10 @@ Future<void> editCategorySheet(
       icon: isEmoji || choice.iconCodePoint == glyph.icon.codePoint
           ? c.icon
           : choice.iconCodePoint ?? c.icon,
-      color: choice.colorValue == 0 ? null : choice.colorValue,
+      color: switch (choice.colorValue) {
+        null || 0 => null,
+        final picked => pickedCategoryColor(c.id, picked),
+      },
       budget: choice.budget,
     );
 }

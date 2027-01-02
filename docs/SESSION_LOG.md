@@ -3071,3 +3071,10 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Branch: perf/lighter-app, pushed at d8ce0cd with the owner's yes (91a6f75 and later are not pushed). Build started by hand; no release, master unchanged.
 - Result: run 53267602841 passed: web, test (2451 passed, 1 skipped), goldens, apk and the new `fdroid` job (Linux, about 8 minutes, 89 MB for all phone types, no updater permission). `draft` was skipped, as it should be outside master.
 - Not done: the signing step runs only for a new version on master, so it has not run. The libraries inside that APK have not been inspected, and identical files on two computers are still not shown.
+
+## 2027-01-02 - Pink Health, and utility payments no longer land in it
+- Branch: perf/lighter-app (not pushed)
+- Done: Health is `#EE9DB9` from the palette (the owner named pink; the shade was our pick from a mock, because the deep pink is Shopping's). Installs that hold the old green draw it pink; nothing stored changes.
+- Found: a bank SMS for an eSewa payment gives "eSewa" as the merchant, and one earlier use of a merchant was enough to set the category. So one eSewa payment under Health sent every later one there. Payment apps no longer teach, nor does "utility", so entries filed wrongly before do not repeat it. The new test gives Health on the old code. Not checked against the owner's own entries.
+- Gates: 14 test files that read this code pass (245 tests), and the 8 web tests; analyze no errors or warnings; tokens in sync; arm64 debug build passes. Not seen on the phone or in a browser.
+- Limits: entries already under Health stay there. An eSewa payment without a remark now gets Other unless a rule says otherwise.

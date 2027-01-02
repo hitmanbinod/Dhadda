@@ -51,7 +51,9 @@ class CategoryGuesser {
       }
 
       final name = _words(merchant).join(' ');
-      if (name.isNotEmpty) count(_byMerchant, name);
+      if (name.isNotEmpty && !_goBetweens.contains(name)) {
+        count(_byMerchant, name);
+      }
       for (final word in {..._telling(note), ..._telling(merchant)}) {
         count(_byWord, word);
       }
@@ -208,11 +210,26 @@ Iterable<String> _telling(String text) => _words(text).where(
   (w) => w.length > 1 && !_stopWords.contains(w) && !_digit.hasMatch(w),
 );
 
+/// Who the money went through, not who was paid: a pharmacy bill paid with
+/// eSewa says nothing about the next eSewa payment.
+const _goBetweens = {
+  'esewa', 'khalti', 'ime khalti', 'ime pay', 'imepay', 'fonepay', //
+  'prabhu pay', 'connectips', 'paypal', 'venmo', 'cash app', 'revolut',
+  'phonepe', 'paytm', 'google pay', 'gpay', 'easypaisa', 'jazzcash',
+};
+
 const _stopWords = {
   'the', 'and', 'for', 'from', 'to', 'of', 'at', 'in', 'on', 'by', 'with', //
   'my', 'ko', 'lai', 'ma', 'ra', 'le', 'payment', 'paid', 'pay', 'qr', 'fund',
   'trf', 'frm', 'transfer', 'bank', 'money', 'amount', 'rs', 'npr', 'ltd',
   'pvt', 'limited',
+  // Go-betweens, as above.
+  'esewa', 'khalti', 'ime', 'imepay', 'fonepay', 'connectips', 'paypal',
+  'venmo', 'revolut', 'phonepe', 'paytm', 'google', 'gpay', 'easypaisa',
+  'jazzcash',
+  // Dhadda's own wording for a bank's "ESEW-Utility Payme". Entries filed
+  // wrongly before must not teach it; the word list says Bills.
+  'utility',
 };
 
 typedef _Idea = ({String id, List<String> names, String? parent});

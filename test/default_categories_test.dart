@@ -73,6 +73,23 @@ void main() {
     expect(names(store), ['Khana', 'Fuel', 'education', 'Fun', 'Other']);
   });
 
+  test('Health is pink, also where the old green is stored', () async {
+    final seed = defaultCategories().firstWhere((c) => c.id == 'health');
+    expect(seed.shownColor, kHealthPink);
+    Category stored(String id, int color) =>
+        Category(id: id, name: id, icon: 0xe25b, color: color);
+    final old = stored('health', 0xFF2E7D32);
+    expect(old.shownColor, kHealthPink);
+    // Only drawn: what is stored, sent and backed up stays.
+    expect(old.toJson()['color'], 0xFF2E7D32);
+    expect(stored('mine', 0xFF2E7D32).shownColor, 0xFF2E7D32);
+    expect(stored('health', 0xFF1565C0).shownColor, 0xFF1565C0);
+    // Green picked by hand stays green.
+    final picked = pickedCategoryColor('health', 0xFF2E7D32);
+    expect(stored('health', picked).shownColor, picked);
+    expect(pickedCategoryColor('food', 0xFF2E7D32), 0xFF2E7D32);
+  });
+
   test('one deleted afterwards does not come back', () async {
     final store = await open([cat('fuel', 'Fuel'), cat('other', 'Other')]);
     await store.deleteCategory('fun');
