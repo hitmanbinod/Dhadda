@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -21,7 +22,6 @@ class PinVault {
 
   /// WidgetData.kt reads this one too.
   static const widgetsHiddenKey = 'expense_widget_hide_v1';
-  static const shakeKey = 'expense_shake_hide_v1';
 
   /// The choices of "Lock after".
   static const lockAfterChoices = [
@@ -146,11 +146,6 @@ class PinVault {
   bool get widgetsHidden => prefs.getBool(widgetsHiddenKey) ?? true;
 
   Future<void> setWidgetsHidden(bool v) => prefs.setBool(widgetsHiddenKey, v);
-
-  /// A shake hides or shows amounts.
-  bool get shake => prefs.getBool(shakeKey) ?? false;
-
-  Future<void> setShake(bool v) => prefs.setBool(shakeKey, v);
 
   bool get biometric => prefs.getBool(biometricKey) ?? false;
 

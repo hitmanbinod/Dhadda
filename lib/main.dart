@@ -14,6 +14,12 @@ import 'app_paths.dart';
 import 'app_shortcuts.dart';
 import 'data/db_recovery.dart' show hasDatabaseAside;
 import 'insight_data.dart';
+import 'widgets/hold_to_add.dart';
+import 'widgets/bill_sheet.dart';
+import 'screens/split_bill_screen.dart';
+import 'screens/quick_split_screen.dart';
+import 'screens/new_group_screen.dart';
+import 'screens/add_loan_screen.dart';
 import 'screens/add_screen.dart';
 import 'history_selection.dart';
 import 'screens/database_problem_screen.dart';
@@ -41,7 +47,8 @@ import 'widgets/whats_new_sheet.dart';
 import 'receipts.dart';
 import 'scroll_capture.dart';
 import 'security.dart';
-import 'shake.dart';
+import 'gestures.dart';
+import 'phone_motion.dart';
 import 'store.dart';
 import 'sync/ask_alerts.dart';
 import 'sync/ask_worker.dart';
@@ -53,7 +60,7 @@ import 'sync/reminders.dart';
 import 'sync/sms_scan.dart';
 import 'theme/app_theme.dart';
 import 'theme/font_licenses.dart';
-import 'theme/haptics.dart';
+import 'theme/drop_route.dart';
 import 'theme/looks.dart';
 import 'theme/shape.dart';
 import 'theme/palette.dart';
@@ -335,7 +342,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _maybeCleanReceipts();
     appUpdates.state.addListener(_onUpdateState);
     store.saveFailures.addListener(_onSaveFailed);
-    Shake.enabled.addListener(_followShake);
+    Gestures.shake.addListener(_followMotion);
+    Gestures.faceDown.addListener(_followMotion);
     _homeReturn.onHome = _onHome;
     WidgetsBinding.instance.addObserver(this);
     _initWidgets();
@@ -522,8 +530,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     appUpdates.state.removeListener(_onUpdateState);
-    Shake.enabled.removeListener(_followShake);
-    Shake.listen(false, _onShake);
+    Gestures.shake.removeListener(_followMotion);
+    Gestures.faceDown.removeListener(_followMotion);
+    PhoneMotion.listen();
     if (_homeReturn.onHome == _onHome) _homeReturn.onHome = null;
     _lockTimer?.cancel();
     _link.stop();
@@ -551,6 +560,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.resumed) {
+      // Recents must not keep a picture of amounts shown while held.
+      context.read<ExpenseStore>().peek(false);
       // Inactive comes first on the way back, before anything is drawn.
       _lockIfAway();
     }
@@ -594,7 +605,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         }
       }
     }
-    _followShake();
+    _followMotion();
   }
 
   void _lock() {
@@ -612,7 +623,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       _locked = true;
       _cameFrom = null;
     });
-    _followShake();
+    _followMotion();
   }
 
   /// Back after "Lock after" ran out: locks before the page is drawn again.
@@ -635,7 +646,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   void _unlock() {
     setState(() => _locked = false);
-    _followShake();
+    _followMotion();
     WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
   }
 
@@ -645,20 +656,48 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _tryBiometric();
   }
 
-  /// The sensor runs only while an unlocked Dhadda is in front.
-  void _followShake() => Shake.listen(
-    Shake.enabled.value &&
+  /// The sensor runs only while an unlocked Dhadda is in front, and only for
+  /// what is switched on.
+  void _followMotion() {
+    final open =
         _lockChecked &&
         !_locked &&
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
-    _onShake,
-  );
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    PhoneMotion.listen(
+      onShake: open && Gestures.shake.value ? _onShake : null,
+      onFaceDown: open && Gestures.faceDown.value ? _onFaceDown : null,
+    );
+  }
 
   void _onShake() {
     final store = context.read<ExpenseStore>();
     if (!mounted || _locked || !store.loaded) return;
-    store.setHideBalance(!store.hideBalance);
-    Haptics.confirm();
+    final hide = !store.hidesAmounts;
+    store.setHideBalance(hide);
+    PhoneMotion.buzz();
+    if (Gestures.takeShakeHint()) {
+      AppSnackBar.showOn(
+        ScaffoldMessenger.maybeOf(context),
+        hide
+            ? 'Amounts are hidden. Shake again to show them.'
+            : 'Amounts are shown. Shake again to hide them.',
+      );
+    }
+  }
+
+  /// Laid face down: locks at once, whatever "Lock after" says. Without a PIN
+  /// it hides the amounts, and laying it down again never shows them.
+  void _onFaceDown() {
+    final store = context.read<ExpenseStore>();
+    if (!mounted || _locked || !store.loaded) return;
+    if (_vault?.isEnabled ?? false) {
+      _lock();
+    } else if (!store.hidesAmounts) {
+      store.setHideBalance(true);
+    } else {
+      return;
+    }
+    PhoneMotion.buzz();
   }
 
   /// Pops every route above the first one. Safe to call when nothing is pushed
@@ -678,7 +717,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       _locked = v.isEnabled;
       _lockChecked = true;
     });
-    Shake.enabled.value = v.shake;
+    Gestures.load(v.prefs);
     // A cold-start shortcut was held while the PIN state was unknown. Now
     // that it is known, re-run it: it stays held when the vault is enabled.
     if (_quickAction != null ||
@@ -885,6 +924,51 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// Insights "See all": same filters and range, sorted by highest amount.
   void _openHistoryLargest(InsightData data) {
     _lead(1, () => _historyDay.openLargest(data), target: CarryTo.sort);
+  }
+
+  /// What a drop of hold + leads to: a page opens out of the drop, anything
+  /// else once the drops are on their way back.
+  void _openDrop(DropPick pick) {
+    final store = context.read<ExpenseStore>();
+    void page(Widget Function(BuildContext context) builder) {
+      Navigator.of(context).push<Object?>(
+        DropRoute(origin: pick.origin, onShown: pick.hide, builder: builder),
+      );
+    }
+
+    switch (pick.drop) {
+      case QuickAdd.expense || QuickAdd.income:
+        page(
+          (route) => AddScreen(
+            initialIsExpense: pick.drop == QuickAdd.expense,
+            onSaved: () => Navigator.of(route).pop(),
+          ),
+        );
+      case QuickAdd.loan:
+        page((_) => AddLoanScreen(store: store));
+      case QuickAdd.split:
+        page((_) => QuickSplitScreen(store: store));
+      case QuickAdd.groupExpense:
+        // It needs a group: the first one is made here.
+        page(
+          (_) => store.groups.isEmpty
+              ? NewGroupScreen(store: store)
+              : SplitBillScreen(store: store),
+        );
+      case QuickAdd.qr:
+        pick.close();
+        _openPinnedQr();
+      case QuickAdd.bill:
+        pick.close();
+        showBillSheet(context, store);
+      case QuickAdd.messages:
+        pick.close();
+        scanSmsNow(context, store);
+      case QuickAdd.search:
+        pick.close();
+        _go(1);
+        _historySearch.focus();
+    }
   }
 
   void _openAdd() {
@@ -1452,7 +1536,17 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         } else {
           bar = wide
               ? const SizedBox.shrink()
-              : FloatingBottomBar(
+              : ListenableBuilder(
+                  listenable: Listenable.merge([
+                    Gestures.holdAdd,
+                    Gestures.drops,
+                  ]),
+                  builder: (context, _) => FloatingBottomBar(
+                  drops: Gestures.holdAdd.value
+                      ? Gestures.drops.value
+                      : const [],
+                  onDrop: _openDrop,
+                  page: () => _carry.currentState?.picture(),
                   selectedIndex: _index,
                   onDestinationSelected: _go,
                   onAdd: () {
@@ -1463,6 +1557,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                     }
                   },
                   showAdd: true,
+                ),
                 );
         }
         return AnimatedSwitcher(

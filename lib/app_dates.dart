@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import 'calendar/bs_calendar.dart' as bs;
 import 'calendar/bs_calendar_system.dart';
 import 'calendar/period.dart';
-import 'widgets/bs_date_picker.dart';
+import 'widgets/calendar_dialog.dart';
 
 CalendarSystem _active = const GregorianCalendarSystem();
 CalendarSystem get appCalendar => _active;
@@ -36,11 +36,19 @@ String appDayStr(DateTime d) {
 }
 
 /// Short label: AD "Nov 20", BS "4 Mangsir".
-String appDayShort(DateTime d) {
-  if (!_active.isBs) return DateFormat('MMM d').format(d);
+String appDayShort(DateTime d, {CalendarSystem? calendar}) {
+  // BS knows no day outside its table.
+  final system = calendar ?? _active;
+  if (!system.isBs || (calendar != null && !system.supports(d)))
+    return DateFormat('MMM d').format(d);
   final b = bs.adToBs(d);
   return '${b.day} ${bs.bsMonthName(b.month)}';
 }
+
+/// Month [month] (1 to 12) of a year: "January", or "Baisakh" with [bikram].
+String appCalendarMonthName(int month, {required bool bikram}) => bikram
+    ? bs.bsMonthName(month)
+    : _monthNameFmt.format(DateTime(2000, month));
 
 /// "Today", "Yesterday", or the short date.
 String appDayNear(DateTime d, DateTime now) {
@@ -60,9 +68,8 @@ String appDayNear(DateTime d, DateTime now) {
 int appDayOfMonth(DateTime d) => _active.isBs ? bs.adToBs(d).day : d.day;
 
 /// Month name alone: AD "December", BS "Poush".
-String appMonthName(DateTime d) => _active.isBs
-    ? bs.bsMonthName(bs.adToBs(d).month)
-    : _monthNameFmt.format(d);
+String appMonthName(DateTime d) =>
+    _active.isBs ? bs.bsMonthName(bs.adToBs(d).month) : _monthNameFmt.format(d);
 
 /// One day with its weekday: AD "Dec 25 · Fri", BS "Poush 10 · Fri".
 String appDayWithWeekday(DateTime d) {
@@ -89,24 +96,32 @@ String appDayMonth(DateTime d) {
 /// Compact span of two days, in either order. One day: [appDayShort].
 /// Same month: AD "Nov 14 – 16", BS "4 – 6 Mangsir". Otherwise
 /// "Oct 27 – Nov 3" (BS "27 Kartik – 3 Mangsir").
-String appDayRange(DateTime a, DateTime b) {
+/// [calendar] is the one to write it in, when not the app's own.
+String appDayRange(DateTime a, DateTime b, {CalendarSystem? calendar}) {
   final from = a.isBefore(b) ? a : b;
   final to = a.isBefore(b) ? b : a;
   if (from.year == to.year && from.month == to.month && from.day == to.day) {
-    return appDayShort(from);
+    return appDayShort(from, calendar: calendar);
   }
-  if (!_active.isBs) {
+  final system = calendar ?? _active;
+  if (!system.isBs || (calendar != null && !system.supports(from))) {
     if (from.year == to.year && from.month == to.month) {
       return '${DateFormat('MMM d').format(from)} – ${to.day}';
     }
-    return '${appDayShort(from)} – ${appDayShort(to)}';
+    return '${appDayShort(from, calendar: calendar)} – '
+        '${appDayShort(to, calendar: calendar)}';
   }
   final bf = bs.adToBs(from);
+  if (calendar != null && !system.supports(to)) {
+    return '${appDayShort(from, calendar: calendar)} – '
+        '${appDayShort(to, calendar: calendar)}';
+  }
   final bt = bs.adToBs(to);
   if (bf.year == bt.year && bf.month == bt.month) {
     return '${bf.day} – ${bt.day} ${bs.bsMonthName(bt.month)}';
   }
-  return '${appDayShort(from)} – ${appDayShort(to)}';
+  return '${appDayShort(from, calendar: calendar)} – '
+      '${appDayShort(to, calendar: calendar)}';
 }
 
 /// Month title: AD "November 2026", BS "Mangsir 2083".
@@ -146,28 +161,17 @@ String appFiscalRange(Period p) {
 /// FY is defined from the BS table, so hide the chip outside that range.
 bool appFiscalSupported(DateTime date) => bs.isSupported(date);
 
-/// Dispatches to the built-in BS picker in BS mode, else the platform picker.
+/// Opens Dhadda's calendar on one day, in the calendar chosen in Settings.
 Future<DateTime?> showAppDatePicker({
   required BuildContext context,
   required DateTime initialDate,
   required DateTime firstDate,
   required DateTime lastDate,
   String? helpText,
-}) {
-  if (_active.isBs) {
-    return showBsDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: firstDate,
-      lastDate: lastDate,
-      helpText: helpText,
-    );
-  }
-  return showDatePicker(
-    context: context,
-    initialDate: initialDate,
-    firstDate: firstDate,
-    lastDate: lastDate,
-    helpText: helpText,
-  );
-}
+}) => showDayPickerDialog(
+  context: context,
+  initialDate: initialDate,
+  firstDate: firstDate,
+  lastDate: lastDate,
+  label: helpText,
+);

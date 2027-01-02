@@ -497,7 +497,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   done row (calculator keys + round check on an amount box, the check alone on other
   fields); the check applies a valid sum, drops the keyboard and never saves.
 - **Settings** (`settings_screen.dart` → `menu_screen.dart`): avatar/name,
-  Appearance (its own page), AD/BS calendar, Edit Home, widget picker, currency,
+  Appearance (its own page), AD/BS calendar, Gestures, Edit Home, widget picker, currency,
   payment methods, category rules, Security, Data (Automatic tracking, Backup,
   Link to PC), About, Erase all. The page is built once, before it slides in: a
   live row listens for its own value (`Selector`, `ListenableBuilder`), never the
@@ -505,15 +505,34 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   `payApps.refreshStopped`) only when the slide is over
   (`test/settings_open_speed_test.dart`).
 - **Security** (`security_screen.dart`): App lock (PIN lock, Fingerprint, Lock after,
-  Change PIN) and Amounts (Hide amounts, Hide in widgets, Shake to hide). Without a
+  Change PIN) and Amounts (Hide amounts, Hide in widgets). Without a
   PIN, the rows that need one are not there. Choices live in `PinVault`:
   `expense_lock_after_v1` (seconds, 0 at first), `expense_widget_hide_v1` (on at first,
-  read by `WidgetData.kt`), `expense_shake_hide_v1` (off at first).
+  read by `WidgetData.kt`).
+- **Gestures** (`lib/gestures.dart`, `gestures_screen.dart`): the choices, each a notifier
+  kept in SharedPreferences on this phone only, never in a backup or sync. Shake to hide
+  (`expense_shake_hide_v1`, off), Face down (`expense_face_down_v1`, off), Hold the eye
+  (`expense_peek_v1`, on), Hold + (`expense_hold_add_v1`, on) and its drops
+  (`expense_hold_add_drops_v1`, one to four `QuickAdd` ids; never rename an id).
+- **Hold the eye** (`hold_to_peek.dart`): `store.hideBalance` is what pages read and is false
+  while the eye is held; `store.hidesAmounts` is the saved choice. Whatever outlives the
+  screen (notifications, reminders, the saved file) reads `hidesAmounts`. Leaving the app
+  ends the peek, so the list of recent apps never shows amounts.
+- **Hold +** (`hold_to_add.dart`, `theme/drop_route.dart`, `_openDrop` in `main.dart`): drops
+  over the page in an `OverlayPortal`, not a route: a pushed route would cancel the finger.
+  Pages open out of the drop; sheets, Search and Scan messages open as usual.
 - **Lock after** (`main.dart`): 0 locks on leaving, as before. Otherwise the time of
   leaving is kept and the clock is read on `inactive`, before the page is drawn again;
   a timer locks an app that keeps running. A closed app always opens locked.
-- **Shake** (`lib/shake.dart`, `ShakeBridge.kt`): the sensor runs only while an unlocked
-  Dhadda is in front and the switch is on. Four opposing pushes within a second count.
+- **Shake and face down** (`lib/phone_motion.dart`, `MotionBridge.kt`, `MotionDetectors.kt`):
+  the sensor runs only while an unlocked Dhadda is in front and a switch is on. A shake is
+  half a second in which two readings of three are above 13 m/s² without gravity; it counts
+  once until the phone has rested 0.8 s. Face down must come from another position and lie
+  flat and still for 0.8 s. The detectors have no Android in them, so they can be tried on
+  made-up readings.
+- **Calendar** (`widgets/calendar_dialog.dart`, through `showAppDatePicker` and
+  `showRangePickerDialog`): one dialog for a day and a range, AD or BS. Its switch changes
+  that dialog only, not the calendar chosen in Settings.
 - **About** (`about_screen.dart`, the version row): Check for updates, Check
   automatically, What's new, the developer, Email, Report a problem. `lib/contact.dart`
   and `ContactBridge.kt` open the mail app; the report holds the app version, Android

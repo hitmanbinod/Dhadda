@@ -19,7 +19,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val sms by lazy { SmsBridge(this) }
     private val media by lazy { MediaBridge(this) }
     private val backup by lazy { BackupBridge(this) }
-    private val shake by lazy { ShakeBridge(this) }
+    private val motion by lazy { MotionBridge(this) }
     private val widgetPicker by lazy { WidgetPickerBridge(this) }
     private var payApps: PaymentAppsBridge? = null
     private var permResult: MethodChannel.Result? = null
@@ -140,7 +140,7 @@ class MainActivity : FlutterFragmentActivity() {
         UpdateBridge(this).register(flutterEngine.dartExecutor.binaryMessenger)
         backup.register(flutterEngine.dartExecutor.binaryMessenger)
         ContactBridge(this).register(flutterEngine.dartExecutor.binaryMessenger)
-        shake.register(flutterEngine.dartExecutor.binaryMessenger)
+        motion.register(flutterEngine.dartExecutor.binaryMessenger)
         payApps = PaymentAppsBridge(
             this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "expense/payapps"),
@@ -296,7 +296,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         payApps?.detach()
-        shake.stop()
+        motion.stop()
         leaveAsk()
         super.onDestroy()
     }

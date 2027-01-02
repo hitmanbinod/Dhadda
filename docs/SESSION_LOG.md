@@ -3155,3 +3155,13 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Gates: full suite 2550 passed, 1 skipped; analyze no errors or warnings; tokens in sync; arm64 debug and release builds pass; the PDF opens in PyMuPDF without repair.
 - NOT tried on a phone: Save and Share with a real image and PDF (tests answer for Android's screens), and the time it takes there.
 - Calendars: one date has Android's stock dialog in AD and another one in BS (Monday first, arrows move a year, chosen day not marked, days outside the limits can be picked); the range picker shows AD months in BS. Pictures of one shared calendar are in `build/mocks/calendar/`, waiting for the owner.
+
+## 2027-01-02 - Gestures, hold + with glass drops, one calendar
+- Branch: perf/lighter-app (not pushed). The owner approved pictures of the calendar, shake, hold the eye, face down and hold + (`build/mocks/`, not in git). The Gestures page was asked for later; its picture (`build/mocks/gestures_page.png`) was drawn from the built page and the owner had not answered yet.
+- Built: `CalendarDialog` in place of four date dialogs; `HoldToAdd`, `DropRoute`, `HoldToPeek`, `Gestures` and its page; shake and face down in `MotionDetectors.kt`. Shake and face down moved from Security to Gestures.
+- Found on the way: Home's month title used the day picker and took the AD month of a BS day, so Kartik could open as Ashwin. It lists the months now. The Gestures row first waited for the PIN data and was built again while Settings slid in (`settings_open_speed_test` caught it).
+- Pitfall: a route pushed while a finger is down cancels that finger. The drops are an `OverlayPortal` for that reason. Overlapping see-through shapes drawn in two passes leave a seam; page and tint go down in one paint with a colour filter.
+- PennyWise is AGPL-3.0 and Dhadda Apache-2.0: its shake was read for how it behaves, no code was taken.
+- Size: arm64 release 30,161,635 bytes, 30,293,035 before. No new package.
+- Gates: full suite 2572 passed, 1 skipped, 2 failed (the two above); fixed, and the Home, Settings, calendar and gesture tests pass after it (329). Analyze no errors or warnings; tokens in sync; arm64 debug and release builds pass. The detectors pass on made-up readings (walking, running, knocks, table, bed).
+- NOT tried on a phone: how hard a shake must be, face down, the buzz, and how smoothly the drops move on a slow phone.

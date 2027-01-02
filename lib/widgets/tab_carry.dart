@@ -198,6 +198,10 @@ class _Flight {
   }
 }
 
+/// The open tab as it looks now, small, and where it stands on the screen.
+/// Whoever asked for it disposes [image].
+typedef PagePicture = ({ui.Image image, Rect at});
+
 /// The tab pages, and the one motion that leads from a tap on one tab to
 /// another tab ("Food" on Insights to History filtered to Food).
 ///
@@ -319,6 +323,24 @@ class TabCarryState extends State<TabCarry>
   static const double _fly = DesignTokens.motionCarryFly;
 
   double get _total => _flight != null ? _flyFrom + _fly : _in;
+
+  /// A picture of the open tab at a third of its size, for glass that is going
+  /// to blur it. Null while there is nothing to take one of.
+  PagePicture? picture() {
+    final pages = _pages.currentContext?.findRenderObject();
+    if (pages is! RenderRepaintBoundary || !pages.attached || leaving) {
+      return null;
+    }
+    try {
+      return (
+        image: pages.toImageSync(pixelRatio: 0.33),
+        at: pages.localToGlobal(Offset.zero) & pages.size,
+      );
+    } catch (_) {
+      // Not painted yet: the glass is a plain fill then.
+      return null;
+    }
+  }
 
   /// True until the old page has gone: a second tap on it is ignored.
   bool get leaving => _pending != null;

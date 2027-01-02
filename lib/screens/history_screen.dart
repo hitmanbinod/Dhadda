@@ -43,7 +43,7 @@ import '../widgets/menu_icons.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/pinned_strip.dart';
 import '../widgets/profile_avatar.dart';
-import '../widgets/range_picker_dialog.dart';
+import '../widgets/calendar_dialog.dart';
 import '../widgets/search_field.dart';
 import '../widgets/stat_strip.dart';
 import '../widgets/tab_carry.dart';

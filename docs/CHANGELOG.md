@@ -3,10 +3,19 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased — Security, About and updates
+## Unreleased — Gestures, one calendar, Security and About
 
-- Settings > Security is a page of its own, with new choices: Lock after (at once, 30 seconds, 1, 5 or 15 minutes), Hide
-  in widgets, and Shake to hide, which hides or shows amounts.
+- Settings > Security is a page of its own, with new choices: Lock after (at once, 30 seconds, 1, 5 or 15 minutes), and
+  Hide in widgets.
+- Hold the + and let go on a choice: drops of glass come out of it, and your finger flows into the one you want. Three at
+  the start (Add expense, Add loan, Split a bill); pick up to four of nine. A tap on + is the same as before.
+- Hold the eye to see hidden amounts until you let go. A tap still shows them for good.
+- Shake to hide: a shake hides or shows amounts. Face down to lock: lay the phone on its screen and Dhadda locks, or hides
+  amounts when you have no PIN. Both are off at first.
+- Settings > Gestures is the page for all of these.
+- One calendar everywhere, in the middle of the screen and smaller than before, with an AD | BS switch in its corner. It is
+  the same for a day and for a range, and the range can be picked in BS now.
+- A tap on the month at Home lists the months; one more tap opens that month.
 - Entering your PIN is quicker and surer: a key answers on touch, there are no gaps between keys, and quick or sliding
   fingers count. The lock screen has a fingerprint key, and asks for your fingerprint each time it locks.
 - New About page, behind the version in Settings: Check for updates, the switch for automatic checks, What's new, and who

@@ -32,6 +32,7 @@ import 'backup_screen.dart';
 import 'category_rules_screen.dart';
 import 'edit_home_screen.dart';
 import 'edit_insights_screen.dart';
+import 'gestures_screen.dart';
 import 'privacy_screen.dart';
 import 'security_screen.dart';
 import 'tracking_screen.dart';
@@ -126,6 +127,14 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   void _say(String msg) {
     if (!mounted) return;
     AppSnackBar.show(context, msg);
+  }
+
+  Future<void> _openGestures() async {
+    final vault = _vault.value?.$1 ?? await PinVault.open();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => GesturesScreen(vault: vault)),
+    );
   }
 
   Future<void> _openSecurity(PinVault vault) async {
@@ -233,6 +242,14 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
               selected: store.calendarSystem == 'bs' ? 1 : 0,
               onChanged: (i) => store.setCalendarSystem(i == 0 ? 'ad' : 'bs'),
             ),
+          ),
+          SettingsRow(
+            key: const Key('settings-gestures'),
+            icon: AppIcons.phone,
+            title: 'Gestures',
+            subtitle: 'Shake, hold and quick add',
+            trailing: const SettingsChevron(),
+            onTap: _openGestures,
           ),
         ],
       ),

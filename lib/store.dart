@@ -336,7 +336,17 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool hideBalance = false;
+  /// The saved choice: amounts are hidden. What leaves the screen
+  /// (notifications, reminders) follows this one.
+  bool get hidesAmounts => _hidesAmounts;
+  bool _hidesAmounts = false;
+
+  /// An eye is being held, see [peek].
+  bool get peeking => _peeking;
+  bool _peeking = false;
+
+  /// What a page draws: dots instead of amounts.
+  bool get hideBalance => _hidesAmounts && !_peeking;
 
   /// Exported backup files carry the receipt photos. This phone only.
   bool backupReceipts = true;
@@ -1477,7 +1487,7 @@ class ExpenseStore extends ChangeNotifier {
     ringColor = avatarRingColors.containsKey(ring) ? ring : 'coral';
     recentAccountIcons = _decodeStringList(meta['account_recent_icons_v1']);
     recentAccountEmoji = _decodeStringList(meta['account_recent_emoji_v1']);
-    hideBalance = meta['hideBalance'] == true;
+    _hidesAmounts = meta['hideBalance'] == true;
     backupReceipts = meta['backup_receipts_v1'] != false;
     onboarded = meta['onboarded'] == true;
     lastSeenVersion = '${meta['lastSeenVersion'] ?? ''}';
@@ -1708,7 +1718,7 @@ class ExpenseStore extends ChangeNotifier {
         'avatar_ring_v1': ringColor,
         'account_recent_icons_v1': recentAccountIcons,
         'account_recent_emoji_v1': recentAccountEmoji,
-        'hideBalance': hideBalance,
+        'hideBalance': _hidesAmounts,
         'onboarded': onboarded,
         'lastSeenVersion': lastSeenVersion,
         'calendarSystem': calendarSystem,
@@ -2086,12 +2096,19 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows hidden amounts while an eye is held. Nothing is saved.
+  void peek(bool on) {
+    if (_peeking == on || (on && !_hidesAmounts)) return;
+    _peeking = on;
+    notifyListeners();
+  }
+
   /// Masks Home amounts. The eye on Home and the Settings switch call this;
   /// the pref is per-device and never enters snapshots. Home-screen widgets
   /// read the same pref, so repaint them once the write has landed.
   Future<void> setHideBalance(bool v) async {
-    if (hideBalance == v) return;
-    hideBalance = v;
+    if (_hidesAmounts == v) return;
+    _hidesAmounts = v;
     notifyListeners();
     // A pending bill reminder carries the amount in its body.
     _billsChanged();

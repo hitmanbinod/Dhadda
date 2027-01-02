@@ -295,7 +295,7 @@ void main() {
     final store = await planStore(tester);
     await addBill(tester, store, 'Internet', '2026-12-17', amount: 1200);
     store.transactions = [txn('a', kToday, amount: 4321)];
-    store.hideBalance = true;
+    await store.setHideBalance(true);
     final g = _glance(store);
     for (final d in [g.today()!, g.rhythm()!, g.forecast()!, g.comingUp()!]) {
       final said = [d.figure, d.unit, d.meta, d.verdict].join(' ');

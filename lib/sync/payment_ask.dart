@@ -194,7 +194,7 @@ class _Asking {
   // ---------- what the notification says ----------
 
   String _title(_Payment p) {
-    if (store.hideBalance) {
+    if (store.hidesAmounts) {
       return p.income ? 'Money received' : 'Payment made';
     }
     return '${p.income ? 'Received' : 'Spent'} ${money(p.amount)}';
@@ -204,7 +204,7 @@ class _Asking {
       parts.where((s) => s.isNotEmpty).join(' · ');
 
   String _amountLine(_Payment p) =>
-      _join([if (!store.hideBalance) money(p.amount), p.detail]);
+      _join([if (!store.hidesAmounts) money(p.amount), p.detail]);
 
   static Map<String, Object?> _ref(_Payment p) => {
     'key': p.key,

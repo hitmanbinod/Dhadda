@@ -53,7 +53,7 @@ import '../widgets/pinned_strip.dart';
 import '../widgets/menu_icons.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/parts_bar.dart';
-import '../widgets/range_picker_dialog.dart';
+import '../widgets/calendar_dialog.dart';
 import '../widgets/rolling_amount.dart';
 import '../widgets/scroll_activity.dart';
 import '../widgets/segmented_tabs.dart';

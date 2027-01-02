@@ -6,7 +6,6 @@ import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../security.dart';
-import '../shake.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/haptics.dart';
@@ -40,7 +39,6 @@ class SecurityScreen extends StatefulWidget {
 class _SecurityScreenState extends State<SecurityScreen> {
   final ScrollController _scroll = ScrollController();
   bool _bioSupported = false;
-  bool _canShake = false;
 
   PinVault get _vault => widget.vault;
 
@@ -56,15 +54,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
     super.dispose();
   }
 
-  /// What this phone has; neither question waits for the other.
   void _ask() {
     if (kIsWeb) return;
     unawaited(_askFingerprint());
-    unawaited(
-      Shake.supported().then((can) {
-        if (mounted && can) setState(() => _canShake = true);
-      }),
-    );
   }
 
   Future<void> _askFingerprint() async {
@@ -142,16 +134,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
     unawaited(WidgetBridge.refresh());
   }
 
-  Future<void> _setShake(bool on) async {
-    Haptics.selection();
-    await _vault.setShake(on);
-    Shake.enabled.value = on;
-    if (mounted) setState(() {});
-  }
-
   @override
   Widget build(BuildContext context) {
-    final hidden = context.select<ExpenseStore, bool>((s) => s.hideBalance);
+    final hidden = context.select<ExpenseStore, bool>((s) => s.hidesAmounts);
     final locked = _vault.isEnabled;
     return Scaffold(
       body: SafeArea(
@@ -244,15 +229,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
                             subtitle: 'Home screen widgets show ••••',
                             value: _vault.widgetsHidden,
                             onChanged: _setWidgets,
-                          ),
-                        if (_canShake)
-                          SettingsSwitchRow(
-                            switchKey: const Key('security-shake'),
-                            icon: AppIcons.phone,
-                            title: 'Shake to hide',
-                            subtitle: 'Shake to hide or show amounts',
-                            value: _vault.shake,
-                            onChanged: _setShake,
                           ),
                       ],
                     ),

@@ -8,7 +8,7 @@ import 'package:expense/screens/add_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/event_thread_card.dart';
-import 'package:expense/widgets/range_picker_dialog.dart';
+import 'package:expense/widgets/calendar_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

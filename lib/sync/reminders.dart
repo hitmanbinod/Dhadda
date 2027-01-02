@@ -243,7 +243,7 @@ class Reminders {
 
   static String _billBody(ExpenseStore store, Bill b) {
     final payment = store.accountName(b.effectiveAccountId);
-    return store.hideBalance
+    return store.hidesAmounts
         ? payment
         : '${money(b.amount)} · $payment';
   }

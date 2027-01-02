@@ -76,7 +76,7 @@ void main() {
     );
   });
 
-  testWidgets('tapping the month opens the built-in BS picker', (tester) async {
+  testWidgets('tapping the month lists the BS months, one tap jumps', (tester) async {
     tester.view.physicalSize = const Size(420, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -91,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Jump to month'), findsOneWidget);
     expect(find.text('Mangsir'), findsWidgets);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Kartik').last);
+    await tester.tap(find.byKey(const Key('picker-month-7')));
     await tester.pumpAndSettle();
     expect(find.text('Kartik 2083'), findsWidgets);
   });

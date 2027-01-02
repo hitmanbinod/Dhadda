@@ -2,7 +2,8 @@ import 'package:expense/main.dart';
 import 'package:expense/screens/lock_screen.dart';
 import 'package:expense/security.dart';
 import 'package:flutter/material.dart';
-import 'package:expense/shake.dart';
+import 'package:expense/gestures.dart';
+import 'package:expense/phone_motion.dart';
 import 'package:expense/store.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -24,8 +25,9 @@ void _sendLifecycle(WidgetTester tester, List<AppLifecycleState> states) {
 }
 
 void main() {
-  testWidgets('backgrounding pops pushed routes so the lock screen shows',
-      (tester) async {
+  testWidgets('backgrounding pops pushed routes so the lock screen shows', (
+    tester,
+  ) async {
     // Enable the lock before the app reads the vault at startup.
     SharedPreferences.setMockInitialValues({});
     final vault = PinVault(await SharedPreferences.getInstance());
@@ -58,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('SECRET PAIRING VIEW'), findsOneWidget);
 
-// Background, then return: the app must re-lock AND drop the pushed
+    // Background, then return: the app must re-lock AND drop the pushed
     // route, so the secret view is not what the user comes back to.
     _sendLifecycle(tester, [
       AppLifecycleState.inactive,
@@ -138,21 +140,22 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final vault = PinVault(await SharedPreferences.getInstance());
     await vault.setPin('1234');
-    await vault.setShake(true);
+    await vault.prefs.setBool(Gestures.shakeKey, true);
+    await vault.prefs.setBool(Gestures.faceDownKey, true);
     final asked = <String>[];
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(Shake.channel, (call) async {
+    messenger.setMockMethodCallHandler(PhoneMotion.channel, (call) async {
       asked.add(call.method);
       return null;
     });
     addTearDown(() {
-      messenger.setMockMethodCallHandler(Shake.channel, null);
-      Shake.enabled.value = false;
+      messenger.setMockMethodCallHandler(PhoneMotion.channel, null);
+      Gestures.resetForTest();
     });
-    Future<void> shake() async {
+    Future<void> shake([String what = 'shake']) async {
       await messenger.handlePlatformMessage(
-        Shake.channel.name,
-        Shake.channel.codec.encodeMethodCall(const MethodCall('shake')),
+        PhoneMotion.channel.name,
+        PhoneMotion.channel.codec.encodeMethodCall(MethodCall(what)),
         (_) {},
       );
       await tester.pump();
@@ -174,10 +177,23 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(asked.last, 'start');
+    asked.clear();
     await shake();
     expect(store.hideBalance, isTrue);
+    expect(asked, contains('buzz'));
     await shake();
     expect(store.hideBalance, isFalse);
+    expect(vault.prefs.getBool(Gestures.shakeToldKey), isTrue);
+
+    await shake('faceDown');
+    await tester.pumpAndSettle();
+    expect(find.byType(LockScreen), findsOneWidget, reason: 'locks at once');
+    expect(asked.last, anyOf('stop', 'buzz'));
+    expect(asked, contains('stop'));
+    for (final d in '1234'.split('')) {
+      await tester.tap(find.text(d));
+    }
+    await tester.pumpAndSettle();
 
     _sendLifecycle(tester, [
       AppLifecycleState.inactive,

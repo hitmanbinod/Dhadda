@@ -23,6 +23,7 @@ import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/top_bar_tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/calendar_dialog.dart';
 import '../widgets/half_ring.dart';
 import '../widgets/account_picker_menu.dart';
 import '../widgets/balance_card.dart';
@@ -35,6 +36,7 @@ import '../widgets/card_stack.dart';
 import '../widgets/glance_card.dart';
 import '../widgets/safe_to_spend_card.dart';
 import '../widgets/delete.dart';
+import '../widgets/hold_to_peek.dart';
 import '../widgets/swipe_to_delete.dart';
 import '../widgets/loading_placeholder.dart';
 import '../widgets/money_text.dart';
@@ -1185,7 +1187,9 @@ class _HomeScreenState extends State<HomeScreen>
     required bool hidden,
   }) {
     final tooltip = hidden ? 'Show balance' : 'Hide balance';
-    return Tooltip(
+    return HoldToPeek(
+      store: store,
+      child: Tooltip(
       message: tooltip,
       child: Semantics(
         button: true,
@@ -1209,6 +1213,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -1647,20 +1652,19 @@ class _HomeScreenState extends State<HomeScreen>
     _monthSwiped = false;
   }
 
-  /// Tapping the month pops a calendar to jump timelines directly.
+  /// Tapping the month lists the months, to jump to one directly.
   Future<void> _pickMonth() async {
-    final picked = await showAppDatePicker(
+    final picked = await showMonthPickerDialog(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       initialDate: _month,
-      helpText: 'Jump to month',
+      label: 'Jump to month',
     );
     if (picked != null && mounted) {
-      final next = DateTime(picked.year, picked.month);
       setState(() {
-        _monthDirection = next.isBefore(_month) ? -1 : 1;
-        _month = next;
+        _monthDirection = picked.isBefore(_month) ? -1 : 1;
+        _month = picked;
       });
     }
   }

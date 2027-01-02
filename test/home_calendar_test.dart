@@ -255,7 +255,7 @@ void main() {
     if (cal == 'bs') {
       await tester.runAsync(() => store.setCalendarSystem('bs'));
     }
-    store.hideBalance = hide;
+    await store.setHideBalance(hide);
     _fill(store);
     final data = _data(store, month: month, onOpenDay: onOpenDay);
     await tester.pumpWidget(

@@ -301,7 +301,7 @@ figures (`AppType.tabular`).
   `BackdropFilter.grouped` under RootShell's `BackdropGroup`, so they share
   one screen read per frame (same pixels; about 1.4x the frame rate on a
   mid-range GPU). A new backdrop blur in the shell must also be grouped.
-- **Glass is only for the bottom navigation capsule and the notice card** (Jan 2027). The collapsing
+- **Glass is only for the bottom navigation capsule, the drops of its + and the notice card** (Jan 2027). The collapsing
   top bar and the pinned filter strip are the plain page background
   (`colors.background`, alpha 1, no `BackdropFilter`) at rest, while collapsing
   and while scrolling, in both themes, so nothing shows through. The capsule
@@ -877,6 +877,19 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   QR cards, groups and loans; the row is one screen-reader node named by `semanticLabel`;
   `RowMenu` is the three-dots menu (Edit / Archive / Delete).
 - **showDeleteConfirm:** one delete dialog (title, one-line consequence, Cancel and Delete).
+- **HoldToAdd (drops of the +):** held 240 ms (or flicked), the + lets out one 56dp drop per
+  choice, from straight up to straight left at 144dp (190dp and short names for four). The
+  drops are the bar's glass: the page blurred by `navBlur` under `navCapsuleFillAlpha`, with
+  a `cardBorder` edge; the circle under the finger keeps more of the accent (0.86) so its
+  icon stays clear. No pill, no panel, no second row. The circle flows into the drop in its
+  direction, one tick per choice; the middle cancels. The page is blurred once, when it
+  opens, and one painter draws everything: no widget is built and no live blur runs while it
+  moves. Reduced motion: no springs, same choices.
+- **CalendarDialog:** the only calendar. Centred, on `colors.card`, six rows always so nothing
+  jumps, AD | BS as `PillSegments` top right, tap the month name for months and years, swipe
+  for the next month. Home's month title opens it on the months alone. Fade and scale from 0.96 in `Motion.fast`. Never `showDatePicker`.
+- **Gestures page:** switch rows of Settings; what Hold + shows is a list of rows that end in
+  a 22dp tick circle, dimmed once four are picked.
 - **PinPad / PinPadSheet:** PIN set, change and disable use one sheet with the lock screen's
   keypad. A key acts on touch and its whole cell is the key (104dp wide, 56 to 88dp high by
   the screen); the circle is 14dp smaller than the row. Empty dots are 1.5dp rings, typed ones

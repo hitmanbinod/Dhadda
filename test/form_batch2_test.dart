@@ -7,6 +7,7 @@ import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/widgets/form/form_sheet.dart';
 import 'package:expense/widgets/popup_menu.dart';
+import 'package:expense/widgets/calendar_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -109,18 +110,18 @@ void main() {
     await tester.pumpAndSettle();
     final day = pickedDay();
     if (future && day <= DateTime.now().day) {
-      await tester.tap(find.byTooltip('Next month'));
+      await tester.tap(find.byKey(const Key('picker-next')));
       await tester.pumpAndSettle();
     }
     final cell = find.descendant(
-      of: find.byType(DatePickerDialog),
+      of: find.byType(CalendarDialog),
       matching: find.text('$day'),
     );
     await tester.tap(cell.first);
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(DatePickerDialog),
+        of: find.byType(CalendarDialog),
         matching: find.text('OK'),
       ),
     );
