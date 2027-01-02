@@ -1,0 +1,8 @@
+Gestures, and one calendar.
+
+- Hold the plus and slide to what you want to add.
+- Shake to hide amounts, or lay the phone face down to lock. Switch them on in Settings, Gestures.
+- One calendar everywhere. Tap the month on Home to switch between AD and BS.
+- New Security and About pages, and a quicker PIN keypad.
+- Share groups, events and Insights as an image or PDF.
+- Updates show up sooner.

@@ -78,6 +78,20 @@ class WhatsNewPhone {
 /// Release notes by version: up to three rows each. A version with no entry
 /// shows nothing. Copy follows the Copy rules in docs/DESIGN_SYSTEM.md.
 const Map<String, List<WhatsNewItem>> kWhatsNew = {
+  '1.21.0': [
+    WhatsNewItem(
+      title: 'Hold the plus',
+      caption: 'Slide to what you want to add, then let go.',
+    ),
+    WhatsNewItem(
+      title: 'Shake to hide amounts',
+      caption: 'Turn it on in Settings, Gestures.',
+    ),
+    WhatsNewItem(
+      title: 'One calendar, AD or BS',
+      caption: 'Tap the month on Home to switch.',
+    ),
+  ],
   '1.20.0': [
     WhatsNewItem(
       title: 'Ask right away',
@@ -307,6 +321,12 @@ const Map<String, List<WhatsNewItem>> kWhatsNew = {
 /// Each release's picture: three mini phones, left, centre, right. A version
 /// with no entry shows no picture.
 const Map<String, List<WhatsNewPhone>> kWhatsNewHeroes = {
+  // The Gestures page, Home in BS, the Security page.
+  '1.21.0': [
+    WhatsNewPhone(title: 'Gestures', rows: 5),
+    WhatsNewPhone(title: 'Poush 2083', safe: true, rows: 4),
+    WhatsNewPhone(title: 'Security', rows: 5),
+  ],
   // The tracking page, the question after a payment, the categories.
   '1.20.0': [
     WhatsNewPhone(title: 'Automatic tracking', rows: 5),

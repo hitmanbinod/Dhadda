@@ -3,7 +3,7 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
-## Unreleased — Gestures, one calendar, Security and About
+## 1.21.0 — 2027-01-02 (Gestures, one calendar, Security and About)
 
 - Settings > Security is a page of its own, with new choices: Lock after (at once, 30 seconds, 1, 5 or 15 minutes), and
   Hide in widgets.

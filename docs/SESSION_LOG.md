@@ -3188,3 +3188,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 
 ## 2027-01-02 - Hold + uses the app's own icons
 - Branch: perf/lighter-app (not pushed). The owner saw that Add expense had an icon of its own. Of the nine drops, Add expense and Add income differed; both now have the icons of the Type menu in History and Insights.
+
+## 2027-01-02 - 1.21.0 prepared
+- Branch: perf/lighter-app. Version 1.21.0+27, What's new card and picture, changelog, F-Droid note `27.txt`. The owner asked to push it out if every check was clean.
+- Gates: full suite 2577 passed, 1 skipped; analyze no errors or warnings; tokens in sync; secret scan clean. On the Redmi Note 13: no crash or error logged, and memory stays at about 245 MB over 12 calendar openings and 9 of Hold +.
+- Not tried on a phone: shake, face down, and hold the eye.
+- `dart tool/build_embedded_web.dart --check` in docs/RELEASE.md fails since the old bundle was archived (39d8ca9); CI does not run it any more.
