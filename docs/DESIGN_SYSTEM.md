@@ -894,7 +894,8 @@ Plan: `docs/history/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   then not at all, so only the dialog costs anything. The answer comes after it has left. Use
   it for a dialog in which something moves.
 - **Gestures page:** switch rows of Settings; what Hold + shows is a list of rows that end in
-  a 22dp tick circle, dimmed once four are picked.
+  a 22dp tick circle, dimmed once four are picked. A drop has the icon its action has in the
+  rest of the app (`AppIcons.expense`, `income`, `loan`...), never one of its own.
 - **PinPad / PinPadSheet:** PIN set, change and disable use one sheet with the lock screen's
   keypad. A key acts on touch and its whole cell is the key (104dp wide, 56 to 88dp high by
   the screen); the circle is 14dp smaller than the row. Empty dots are 1.5dp rings, typed ones

@@ -9,8 +9,8 @@ import 'theme/app_icons.dart';
 /// What a drop of hold + can open, in the order the Gestures page lists them.
 /// [id] is saved: never rename one.
 enum QuickAdd {
-  expense('expense', 'Add expense', 'Expense', AppIcons.arrowOut),
-  income('income', 'Add income', 'Income', AppIcons.arrowIn),
+  expense('expense', 'Add expense', 'Expense', AppIcons.expense),
+  income('income', 'Add income', 'Income', AppIcons.income),
   loan('loan', 'Add loan', 'Loan', AppIcons.loan),
   split('split', 'Split a bill', 'Split', AppIcons.split),
   groupExpense('group', 'Group expense', 'Group', AppIcons.receipt),

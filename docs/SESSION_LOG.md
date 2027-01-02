@@ -3185,3 +3185,6 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - A month picked in Home's list, or OK, sets `calendarSystem`; Cancel changes nothing. Other date cards still switch only themselves. This month stays this month in the other calendar, and another month comes back to itself.
 - Pitfall: Home jumps to today's month when the calendar changes; the pick has to mark the new calendar as seen first.
 - Checked on the Redmi Note 13: BS reached Home, History, Insights and Ledger, and AD came back. The computer page already did this; not tried again with it.
+
+## 2027-01-02 - Hold + uses the app's own icons
+- Branch: perf/lighter-app (not pushed). The owner saw that Add expense had an icon of its own. Of the nine drops, Add expense and Add income differed; both now have the icons of the Type menu in History and Insights.
