@@ -7,6 +7,8 @@ Releases + F-Droid only.
 
 - Fixed: on the scan page the torch button lay under the back arrow, so it could not be tapped. It is at the right now,
   level with the arrow.
+- Fixed: a QR code that filled the box on the scan page was not read until the phone moved. The box is in the middle of
+  the screen now, and all of it is read.
 - The app file no longer carries a list of libraries that only Google can read. Releases get an extra file for F-Droid.
 
 ## 1.19.0 — 2027-01-01 (Backups that hold everything)

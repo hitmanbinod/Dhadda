@@ -3060,3 +3060,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Found: the `sqlite3` package downloads a ready-made library from GitHub at build time; the docs said it compiles it. The old recipe was for 1.4.0 and would have failed.
 - Checks: the recipe's steps followed in a separate copy on Windows (arm64, with F-Droid's own signing cleanup applied): builds, no updater permission, no signing block, 16 KB aligned. SQLite has the same source ID, 330 functions and options as the ready-made one; only the compiler differs. `libapp.so` holds the project's path, so the recipe builds under GitHub's path. Scan check OK; analyze no errors or warnings; tokens in sync; arm64 debug build passes. No Dart code changed, so no tests were run.
 - Not done: the new CI job has not run (needs a push); nothing built on Linux or in F-Droid's container; that build was not opened on a phone. Nothing can be submitted before about 2027-03-08, and it needs a release after 1.19.0 and the owner's GitLab account (`docs/FDROID_SUBMIT.md`).
+
+## 2027-01-02 - The scan box is where the camera reads
+- Branch: perf/lighter-app (not pushed), with the owner's yes
+- Done: the frame moved from 40% of the height to the middle, which is the part of the picture `flutter_zxing` reads. `cropPercent` is now worked out from the screen so the whole 240dp frame is read (the fixed 50% was 160 to 180dp wide on small phones with a 16:9 picture). The frame is at most half the screen's height, so the panel does not cover it with the phone on its side.
+- Tests: six sizes in `test/scan_screen_test.dart`, all six fail on the old layout. At large text on small screens the panel can still cover part of the frame, as before.
+- Gates: the test files that read this code or `lib/` pass (95 tests); analyze no errors or warnings; tokens in sync; arm64 debug build passes. Not yet tried with a real camera: no phone was connected and the emulator is no longer on the PC.

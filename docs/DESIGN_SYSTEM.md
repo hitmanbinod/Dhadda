@@ -670,7 +670,8 @@ Emoji tab before a pick, the preview keeps the selected icon.
   category tiles. The grid's edit-mode caption is "Tap to edit · Drag to
   reorder" (wraps to two lines at large text).
 - Scanner (`scan_screen.dart`): full-bleed camera, `shadow` scrim at 54% outside a
-  centred 240dp frame (radius 20, 2dp accent border, 40% down the screen), back +
+  240dp frame in the middle of the screen, where the camera reads (radius 20, 2dp
+  accent border; at most half the screen's height), back +
   title in `lightSurface` over the camera, bottom `card` panel (hint, optional
   sub-hint, `TonalPillButton`). A wrong QR shows "That’s not a Dhadda code" in
   `expense` for 2s. `TonalPillButton` (`widgets/tonal_pill_button.dart`) is the

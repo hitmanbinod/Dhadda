@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
@@ -43,6 +44,15 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   static const double _frame = 240;
+
+  /// How much of the camera picture's short side to read, so the whole [frame]
+  /// is read and a little around it. The picture covers the screen; 16:9 is the
+  /// narrowest one a phone gives, so a wider picture is read a little further.
+  static double _readShare(Size screen, double frame) {
+    const ratio = 16 / 9;
+    final pictureShortSide = max(screen.shortestSide, screen.longestSide / ratio);
+    return ((frame + Spacing.xl) / pictureShortSide).clamp(0.5, 1.0);
+  }
 
   final _manual = TextEditingController();
   Timer? _errorTimer;
@@ -147,10 +157,13 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final gutter = pageInsets(context, vertical: 0).left;
+    final screen = MediaQuery.sizeOf(context);
+    // On its side a phone has no room for the full frame above the panel.
+    final frame = min(_frame, screen.height / 2);
     // The package's torch button sits at the left of whatever width it gets,
     // whatever its alignment says, so it gets only its own width at the right.
     final torchLeft =
-        MediaQuery.sizeOf(context).width -
+        screen.width -
         MediaQuery.paddingOf(context).horizontal -
         gutter -
         kMinInteractiveDimension;
@@ -162,6 +175,7 @@ class _ScanScreenState extends State<ScanScreen> {
           if (_cameraOk)
             ReaderWidget(
               codeFormat: Format.qrCode,
+              cropPercent: _readShare(screen, frame),
               showScannerOverlay: false,
               // The package's own torch button is the only flash control it
               // exposes without importing package:camera; it sits top right,
@@ -199,7 +213,7 @@ class _ScanScreenState extends State<ScanScreen> {
             child: IgnorePointer(
               child: CustomPaint(
                 painter: _ScanFramePainter(
-                  frame: _frame,
+                  frame: frame,
                   radius: Radii.cardLarge,
                   scrim: colors.shadow.withValues(alpha: 0.54),
                   border: colors.accent,
@@ -311,9 +325,9 @@ class _ScanFramePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Sit a little above centre so the bottom panel never covers the frame.
+    // In the middle, because that is the part of the picture that is read.
     final rect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height * 0.4),
+      center: size.center(Offset.zero),
       width: frame,
       height: frame,
     );
