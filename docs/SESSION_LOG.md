@@ -3066,3 +3066,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Done: the frame moved from 40% of the height to the middle, which is the part of the picture `flutter_zxing` reads. `cropPercent` is now worked out from the screen so the whole 240dp frame is read (the fixed 50% was 160 to 180dp wide on small phones with a 16:9 picture). The frame is at most half the screen's height, so the panel does not cover it with the phone on its side.
 - Tests: six sizes in `test/scan_screen_test.dart`, all six fail on the old layout. At large text on small screens the panel can still cover part of the frame, as before.
 - Gates: the test files that read this code or `lib/` pass (95 tests); analyze no errors or warnings; tokens in sync; arm64 debug build passes. Not yet tried with a real camera: no phone was connected and the emulator is no longer on the PC.
+
+## 2027-01-02 - The F-Droid build on GitHub
+- Branch: perf/lighter-app, pushed at d8ce0cd with the owner's yes (91a6f75 and later are not pushed). Build started by hand; no release, master unchanged.
+- Result: run 53267602841 passed: web, test (2451 passed, 1 skipped), goldens, apk and the new `fdroid` job (Linux, about 8 minutes, 89 MB for all phone types, no updater permission). `draft` was skipped, as it should be outside master.
+- Not done: the signing step runs only for a new version on master, so it has not run. The libraries inside that APK have not been inspected, and identical files on two computers are still not shown.
