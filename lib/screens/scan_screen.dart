@@ -147,6 +147,13 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final gutter = pageInsets(context, vertical: 0).left;
+    // The package's torch button sits at the left of whatever width it gets,
+    // whatever its alignment says, so it gets only its own width at the right.
+    final torchLeft =
+        MediaQuery.sizeOf(context).width -
+        MediaQuery.paddingOf(context).horizontal -
+        gutter -
+        kMinInteractiveDimension;
     return Scaffold(
       backgroundColor: colors.shadow,
       body: Stack(
@@ -162,7 +169,7 @@ class _ScanScreenState extends State<ScanScreen> {
               showFlashlight: true,
               actionButtonsAlignment: Alignment.topRight,
               actionButtonsPadding:
-                  EdgeInsets.fromLTRB(0, Spacing.sm + 4, gutter, 0),
+                  EdgeInsets.fromLTRB(torchLeft, Spacing.sm, gutter, 0),
               actionButtonsBackgroundColor:
                   colors.shadow.withValues(alpha: 0.54),
               showGallery: false,

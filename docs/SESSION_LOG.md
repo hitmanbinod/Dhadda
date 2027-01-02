@@ -3047,3 +3047,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Gates: full suite in two halves passed except that test, which passes since; analyze no errors or warnings; tokens in sync; arm64 debug build passes. Scanner old and new on the phone: 662 pictures, no difference. Emulator, signed release builds: 1.18.1 to 1.19.0 over data; an update through the small file, interrupted and resumed; the plain file when the small one is missing; QR pairing code; encrypted backup, erase, restore; monthly reminder; the page's logo and icons.
 - Limits: 1.18.1's own updater was tried by its code only, not against the published release.
 - Released: 1.19.0 published 2027-01-02 from 0b0b72b with the owner's yes. CI passed; 9 files, checksums, signer and the gzipped copies checked; the signed x86_64 file installed over 1.18.1 on an emulator with its data kept; `releases/latest/download/update.json` is 1.19.0's.
+
+## 2027-01-02 - The scan page's torch button
+- Branch: perf/lighter-app (not pushed)
+- Done: `flutter_zxing` lays its buttons in a row as wide as the screen, so `actionButtonsAlignment` has no effect and the torch lay under Back. The padding now leaves it only its own width at the right edge, level with Back. `test/scan_screen_test.dart` fails on the old layout at four sizes.
+- Found, not changed: the frame is drawn at 40% of the height, but the package reads a square in the middle (half the short side of the picture), about 90dp lower on a 914dp screen. A code that fills the frame is cut off at the top and not read until the phone moves. `verticalCropOffset` could move the square, but which way depends on how the camera is mounted.
+- Gates: the 8 test files that read this code or `lib/` pass (89 tests); analyze no errors or warnings; tokens in sync; debug build passes. Not seen on a device: the emulator was no longer on the PC and the phone was locked.

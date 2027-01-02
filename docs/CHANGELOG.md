@@ -3,6 +3,11 @@
 All notable user-facing changes. Dhadda is distributed via GitHub
 Releases + F-Droid only.
 
+## Unreleased
+
+- Fixed: on the scan page the torch button lay under the back arrow, so it could not be tapped. It is at the right now,
+  level with the arrow.
+
 ## 1.19.0 — 2027-01-01 (Backups that hold everything)
 
 - If a change cannot be saved, for example because the phone is full, Dhadda says so and nothing is changed. Forms stay
