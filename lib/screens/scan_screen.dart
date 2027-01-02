@@ -188,7 +188,9 @@ class _ScanScreenState extends State<ScanScreen> {
                   colors.shadow.withValues(alpha: 0.54),
               showGallery: false,
               showToggleCamera: false,
-              scanDelay: const Duration(milliseconds: 300),
+              // The wait after every picture without a code. The first ones are
+              // often blurred while the camera focuses, so it adds up.
+              scanDelay: const Duration(milliseconds: 100),
               onScan: (code) => _got(code.text),
             )
           else

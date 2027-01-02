@@ -3078,3 +3078,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Found: a bank SMS for an eSewa payment gives "eSewa" as the merchant, and one earlier use of a merchant was enough to set the category. So one eSewa payment under Health sent every later one there. Payment apps no longer teach, nor does "utility", so entries filed wrongly before do not repeat it. The new test gives Health on the old code. Not checked against the owner's own entries.
 - Gates: 14 test files that read this code pass (245 tests), and the 8 web tests; analyze no errors or warnings; tokens in sync; arm64 debug build passes. Not seen on the phone or in a browser.
 - Limits: entries already under Health stay there. An eSewa payment without a remark now gets Other unless a rule says otherwise.
+
+## 2027-01-02 - The QR scanner looks again sooner
+- Branch: perf/lighter-app (not pushed), with the owner's yes
+- Done: `scanDelay` is 100 ms instead of 300 ms. The owner had tried the centred box and the torch on the phone in the debug build: both work, scanning felt slightly slow.
+- Found: debug and profile builds carry the same scanner library, compiled without optimisation (1.67 MB; the release one is 0.94 MB). Do not judge scan speed in them. For the trial, the library from the published 1.19.0 was put into a profile build of the Dhadda Bench app, signed again with the debug key.
+- Gates: `test/scan_screen_test.dart` passes; analyze clean on the two scan files; the bench build opens on the phone. Scan speed was not measured; the owner is trying it.
