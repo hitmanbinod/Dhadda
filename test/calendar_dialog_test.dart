@@ -283,17 +283,21 @@ void main() {
     await _tap(tester, 'bs');
     expect(_headline(tester), 'Poush');
     await _ok(tester);
-    expect(_result, DateTime(2027, 1, 2), reason: 'the same month as before');
+    expect(
+      _result,
+      (day: DateTime(2027, 1, 2), bikram: true),
+      reason: 'the same month as before',
+    );
 
     await open(DateTime(2027, 1, 2));
     await _tap(tester, 'bs');
     await _tap(tester, 'month-7');
-    expect(_result, bs.bsToAd(const bs.BsDate(2083, 7, 1)));
+    expect(_result, (day: bs.bsToAd(const bs.BsDate(2083, 7, 1)), bikram: true));
 
     await open(DateTime(2027, 1, 2));
     await _tap(tester, 'previous');
     await _ok(tester);
-    expect(_result, DateTime(2026));
+    expect(_result, (day: DateTime(2026), bikram: false));
   });
 
   testWidgets('the page behind rests while the calendar is there', (

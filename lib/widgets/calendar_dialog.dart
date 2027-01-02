@@ -17,10 +17,17 @@ import 'still_dialog.dart';
 /// [showRangePickerDialog]. A single day has [start] == [end].
 @immutable
 class DateRangeSelection {
-  const DateRangeSelection({required this.start, required this.end});
+  const DateRangeSelection({
+    required this.start,
+    required this.end,
+    this.bikram = false,
+  });
 
   final DateTime start;
   final DateTime end;
+
+  /// Whether the card was showing BS when it was answered.
+  final bool bikram;
 }
 
 /// Picks one day, between [firstDate] and [lastDate].
@@ -50,8 +57,8 @@ Future<DateTime?> showDayPickerDialog({
 }
 
 /// Picks a month: one tap on it is enough. Gives [initialDate] when that lies in
-/// it, else its first day.
-Future<DateTime?> showMonthPickerDialog({
+/// it, else its first day, and whether it was picked in BS.
+Future<({DateTime day, bool bikram})?> showMonthPickerDialog({
   required BuildContext context,
   required DateTime initialDate,
   required DateTime firstDate,
@@ -70,7 +77,7 @@ Future<DateTime?> showMonthPickerDialog({
       monthOnly: true,
     ),
   );
-  return picked?.start;
+  return picked == null ? null : (day: picked.start, bikram: picked.bikram);
 }
 
 /// Picks a first and a last day.
@@ -97,8 +104,9 @@ Future<DateRangeSelection?> _show(BuildContext context, Widget dialog) =>
 
 /// The one calendar of Dhadda: a centred card for a single day or a [range].
 ///
-/// AD | BS at the top right shows the same days in the other calendar, in this
-/// card only: it opens in the one chosen in Settings and never changes it.
+/// AD | BS at the top right shows the same days in the other calendar. It opens
+/// in the one chosen in Settings and never changes it itself; Home does, with
+/// the month picked in it.
 /// Always six weeks tall, so nothing moves under the finger from month to
 /// month. A tap on the month name lists the year's months, and the arrows then
 /// move a year.
@@ -263,6 +271,7 @@ class _CalendarDialogState extends State<CalendarDialog> {
       DateRangeSelection(
         start: start,
         end: widget.monthOnly ? start : _end ?? start,
+        bikram: _isBs,
       ),
     );
   }

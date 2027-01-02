@@ -889,7 +889,7 @@ Plan: `docs/history/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - **CalendarDialog:** the only calendar. Centred, on `colors.card`, six rows always so nothing
   jumps, AD | BS as `PillSegments` top right, tap the month name for months and years, swipe
   for the next month. Home's month title opens it on the months alone, with the same switch, Cancel
-  and OK; a tap on a month is the answer. Fade and scale from 0.96 in `Motion.fast`. Never `showDatePicker`.
+  and OK; a tap on a month is the answer, and there the switch is the whole app's. Fade and scale from 0.96 in `Motion.fast`. Never `showDatePicker`.
 - **showStillDialog** (`still_dialog.dart`): a centred dialog over a page that is drawn once and
   then not at all, so only the dialog costs anything. The answer comes after it has left. Use
   it for a dialog in which something moves.

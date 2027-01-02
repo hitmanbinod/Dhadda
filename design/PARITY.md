@@ -22,7 +22,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Home: card stack, Edit stack | phone only | Saves height on a phone; the web page has the room |
 | Forecast counts each bill once | web pending | The web shows no projection today; if it gets one, use `projectSpend` (`lib/analytics.dart`) |
 | Tap that opens History: carried motion and Back | phone only | The web has links and the browser's own Back; its pages show the filter at once |
-| Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere |
+| Calendar AD/BS follows the phone | done | One shared calendar on Home, History, Insights, Ledger; switching on Home applies everywhere, on the phone too (2027-01-02) |
 | Theme (Light/Dark/Auto) follows the phone | done | Live; tokens generated from `design/tokens.json` by `scripts/sync_tokens.py` |
 | Eight themes (Ledger, Midnight, Paper, Graphite, Tide, Indigo, Moss, Plum) | web pending | The computer page has not been designed yet; it keeps today's look. Colours are ready in `design/tokens.json` (`themes`) |
 | Ledger in Ocean blue, no green default | done | The page's dark and light greys are blue-grey too, and its browser bar colour is Ocean |

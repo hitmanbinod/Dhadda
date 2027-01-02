@@ -1,4 +1,6 @@
+import 'package:expense/app_dates.dart';
 import 'package:expense/calendar/bs_calendar_system.dart';
+import 'package:expense/calendar/period.dart';
 import 'package:expense/screens/home_screen.dart';
 import 'package:expense/screens/insights_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
@@ -94,6 +96,75 @@ void main() {
     await tester.tap(find.byKey(const Key('picker-month-7')));
     await tester.pumpAndSettle();
     expect(find.text('Kartik 2083'), findsWidgets);
+  });
+
+  testWidgets('AD | BS in Home\'s months switches the whole app', (tester) async {
+    tester.view.physicalSize = const Size(420, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(() => setAppCalendar('ad'));
+    final store = await readyStore();
+    await store.setCalendarSystem('ad');
+    await tester.pumpWidget(
+      shell(store, HomeScreen(onAdd: () {}, onSync: () async => 'ok')),
+    );
+    await tester.pumpAndSettle();
+    final date = store.transactions.single.date;
+    const ad = GregorianCalendarSystem();
+    const bikram = BsCalendarSystem();
+    final now = DateTime.now();
+
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> open() => tap(find.byKey(const Key('home-month-title')));
+    Future<void> key(String k) => tap(find.byKey(Key('picker-$k')));
+
+    // Cancel changes nothing.
+    await open();
+    await key('bs');
+    await tap(find.text('Cancel'));
+    expect(store.calendarSystem, 'ad');
+    expect(monthLabel(tester), ad.periodOf(now).label);
+
+    // This month stays this month, both ways.
+    await open();
+    await key('bs');
+    await tap(find.text('OK'));
+    expect(store.calendarSystem, 'bs');
+    expect(monthLabel(tester), bikram.periodOf(now).label);
+    await open();
+    await key('ad');
+    await tap(find.text('OK'));
+    expect(store.calendarSystem, 'ad');
+    expect(monthLabel(tester), ad.periodOf(now).label);
+
+    // A month picked in BS opens as that month, not as today's.
+    await open();
+    await key('bs');
+    await key('previous');
+    await key('month-3');
+    final lastYear = bikram.periodOf(now).index ~/ 12 - 1;
+    expect(monthLabel(tester), bikram.periodByIndex(lastYear * 12 + 2).label);
+
+    // Another month comes back to itself from the other calendar.
+    await open();
+    await key('ad');
+    await key('month-5');
+    final may = monthLabel(tester);
+    expect(may, startsWith('May'));
+    await open();
+    await key('bs');
+    await tap(find.text('OK'));
+    expect(monthLabel(tester), startsWith('Baisakh'));
+    await open();
+    await key('ad');
+    await tap(find.text('OK'));
+    expect(monthLabel(tester), may);
+
+    expect(store.transactions.single.date, date, reason: 'entries stay');
   });
 
   testWidgets('Insights Fiscal year range works in both calendar modes', (

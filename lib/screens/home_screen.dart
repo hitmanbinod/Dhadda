@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -1652,21 +1653,30 @@ class _HomeScreenState extends State<HomeScreen>
     _monthSwiped = false;
   }
 
-  /// Tapping the month lists the months, to jump to one directly.
+  /// Tapping the month lists the months, to jump to one directly. AD or BS
+  /// there is the whole app's calendar, so that a month can be compared in both.
   Future<void> _pickMonth() async {
+    final store = context.read<ExpenseStore>();
+    final today = DateUtils.dateOnly(DateTime.now());
+    final isNow =
+        appCalendar.supports(_month) &&
+        appCalendar.periodOf(_month).contains(today);
     final picked = await showMonthPickerDialog(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDate: _month,
+      // This month stays this month in the other calendar.
+      initialDate: isNow ? today : _month,
       label: 'Jump to month',
     );
-    if (picked != null && mounted) {
-      setState(() {
-        _monthDirection = picked.isBefore(_month) ? -1 : 1;
-        _month = picked;
-      });
-    }
+    if (picked == null || !mounted) return;
+    unawaited(store.setCalendarSystem(picked.bikram ? 'bs' : 'ad'));
+    setState(() {
+      // The month is chosen already: no jump to today's for the new calendar.
+      _calendarId = appCalendar.id;
+      _monthDirection = picked.day.isBefore(_month) ? -1 : 1;
+      _month = picked.day;
+    });
   }
 
   /// Pull-to-refresh anywhere on Home forces a sync cycle.
