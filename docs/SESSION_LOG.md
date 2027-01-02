@@ -3109,3 +3109,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Found: the button sent a broadcast that named the service itself. A service receives no broadcasts, and the receiver waiting for it never got one, so Stop has done nothing since it was added. It now starts the service with the stop action, which `onStartCommand` already handled; the receiver is gone.
 - Gates: arm64 debug build passes and is installed in the blue test app on the Redmi Note 13, where it opens and the new Health plus shows. No Dart code changed, so no tests were run.
 - Tried on the Redmi Note 13 in the blue test app: Stop ends the link, its server and the notification, with the app open and with it in the background. Not tried with a PC connected at that moment. The published app keeps the fault until the next release.
+
+## 2027-01-02 - Ask right away, tried on the phone
+- Redmi Note 13, blue test app, with made-up payments posted through adb (the phone's Shell switched on as a payment app). Entries, switches and the SMS permission were put back afterwards.
+- Works: the question within about 2 seconds, with the app in the background and after its process was killed (Android started the listener again by itself, with Autostart off); one-tap answer; "More" over the home screen and over the app; Not an expense; Undo; "Saved" gone after 10 seconds; opening the app while a payment was being handled (nothing lost, the question still came). A real Khalti advert gave no question. Groceries took Fun's place in this install's categories.
+- Seen: HyperOS closes the notification panel after a button is pressed and folds the "Saved" notice, so Undo needs the panel opened and the notice unfolded within the 10 seconds. That is tight.
+- NOT tried: a real bank SMS arriving, the locked phone (the notification does carry its "New payment" version without an amount), the PIN and fingerprint before the sheet, the app swiped away from recents with Autostart off.
