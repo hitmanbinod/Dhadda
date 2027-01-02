@@ -53,9 +53,8 @@ Previous state: `release` builds silently used debug keys. That is gone.
   Actions secrets); non-tag builds use the unsigned-dev flag and are for testing
   only. Secret *names* are documented in `.github/workflows/build.yml`; values
   never appear here.
-- F-Droid model: F-Droid signs its own builds from source. The maintainer key
-  above is for GitHub releases only — users cannot switch between GitHub-signed
-  and F-Droid-signed installs for the same package ID without reinstalling.
+- F-Droid model: F-Droid builds from source and publishes our signed file if its own is identical
+  (`docs/FDROID.md` §6), so people can switch between GitHub and F-Droid without reinstalling.
 
 ## 3. Release runbook (maintainer, do these in order)
 
@@ -149,10 +148,10 @@ git push origin HEAD:refs/heads/master
 
 When `pubspec.yaml` holds a version without a tag, this one run tests the app and builds the signed files side by
 side. If everything passes, it puts them in a **draft** release: `dhadda-vX.Y.Z.apk` (every phone), one APK per phone
-type and the same file gzipped (`.apk.gz`, what the app downloads), `update.json` and `SHA256SUMS`. Nobody but the maintainer sees a draft, and phones are not offered it. Another
+type and the same file gzipped (`.apk.gz`, what the app downloads), `dhadda-vX.Y.Z-fdroid.apk` (for F-Droid, without the updater), `update.json` and `SHA256SUMS`. Nobody but the maintainer sees a draft, and phones are not offered it. Another
 push replaces it.
 
-Publishing needs the owner's yes and takes seconds. First check that the draft is the newest push and has all 9 files:
+Publishing needs the owner's yes and takes seconds. First check that the draft is the newest push and has all 10 files:
 
 ```text
 git rev-parse origin/master
@@ -181,10 +180,8 @@ release if it differs.
 
 ### 3.6 Then F-Droid
 
-The F-Droid recipe (including the Gradle property that lets F-Droid build
-without your key) is in `docs/FDROID.md` §6. Users switching between the
-GitHub-signed and F-Droid-signed installs must **reinstall** — Android
-refuses to replace an app signed by a different key.
+How the F-Droid file is made and why it has our signature: `docs/FDROID.md` §6. Submitting:
+`docs/FDROID_SUBMIT.md`. Once the app is there, F-Droid finds a new version by its tag.
 
 ### 3.7 What the app's updater relies on
 

@@ -84,4 +84,4 @@ Then open `http://localhost:8099`. To use it with your real data, start
 - [`docs/WORKFLOW.md`](docs/WORKFLOW.md) — how to work safely on this repo.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-License: Apache-2.0. Distribution: GitHub releases and F-Droid.
+License: Apache-2.0. Distribution: GitHub releases; F-Droid is planned (`docs/FDROID_SUBMIT.md`).

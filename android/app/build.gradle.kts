@@ -88,6 +88,12 @@ android {
         }
     }
 
+    // No list of libraries encrypted for Google in the APK: nobody else can
+    // read it, and F-Droid's scanner rejects it. An app bundle keeps it.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     signingConfigs {
         // Populated only when android/key.properties exists; otherwise this
         // config stays empty and is never selected (see buildTypes below).

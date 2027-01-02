@@ -998,11 +998,12 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
   `lan_server.dart` serves `webapp/` directly (the old `phone_host_io.dart`
   path is unreachable — see `docs/DEAD_CODE.md`). The live phone-hosted UI is
   `webapp/`, a different artifact. `tool/build_embedded_web.dart` has no CI
-  caller now; F-Droid scanner metadata still needs a follow-up decision.
+  caller now. The F-Droid recipe removes that folder before building (docs/FDROID.md §6).
 - CI: `.github/workflows/build.yml` is the only workflow and runs on pushes to
   `main`/`master` plus manual dispatch. `web` checks that the web build compiles,
   `test` runs analyze and the tests, `goldens` compares the recorded images and `apk`
-  builds the release APKs, all side by side. For a version that has no tag yet the APKs
+  builds the release APKs, all side by side. `fdroid` builds the extra APK that F-Droid can publish with our
+  signature: no updater, SQLite from source (`scripts/fdroid_prepare.py`, docs/FDROID.md §6). For a version that has no tag yet the APKs
   are signed and `draft` puts them in a hidden draft release; publishing it is the
   owner's decision (docs/RELEASE.md 3.4). A clean export of this branch was simulated locally
   (`flutter pub get --enforce-lockfile`, `dart run build_runner build`,

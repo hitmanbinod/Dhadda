@@ -1,0 +1,7 @@
+Backups that hold everything.
+
+- Groups, QR cards and your photo come back from a backup too.
+- Set a password for auto backups in Settings, Backup.
+- You are told if a change could not be saved.
+- If your data cannot be opened, you can restore a backup right there.
+- The app is smaller.

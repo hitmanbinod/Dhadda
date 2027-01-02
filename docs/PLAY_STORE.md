@@ -1,6 +1,7 @@
 # Getting ready for Google Play
 
-Decided 2026-12-26: Dhadda will also go on Google Play later. GitHub and F-Droid stay. This
+Decided 2026-12-26: Dhadda will also go on Google Play later. GitHub and F-Droid stay. Order, decided
+2027-01-02: F-Droid first (`docs/FDROID_SUBMIT.md`), then Google Play. This
 replaces "No Google Play" in older documents. Rules were read on 2026-12-26; read them again
 before submitting.
 

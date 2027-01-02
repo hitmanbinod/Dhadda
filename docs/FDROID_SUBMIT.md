@@ -1,97 +1,48 @@
 # Submitting Dhadda to F-Droid (step-by-step)
 
-Everything in this file is prepared and locally verified. The steps that
-remain require **your GitLab account** — I cannot fork, push, or open the
-merge request for you.
+Not before about **2027-03-08**: F-Droid asks for 6 months of public development, and the GitHub repository dates from
+2026-09-08. How the build works and what is not verified: `docs/FDROID.md` §6.
 
-Read `docs/FDROID.md` §6 first for what was verified and the known friction
-points. The metadata file itself is `fdroid/com.dhadda.expense.yml`.
+Steps marked (owner) need the owner's own accounts or yes.
 
-## Before you start
+## 1. A release with the F-Droid file
 
-1. **Tag `v1.4.0`.** F-Droid's `UpdateCheckMode: Tags` scans your repo's tags
-   to find future releases. Without a tag, automatic updates never trigger.
+1. Release a version after 1.19.0 as usual (`docs/RELEASE.md`). The draft must have `dhadda-vX.Y.Z-fdroid.apk`.
+   Publishing it needs the owner's yes.
+2. Install that file over the GitHub version on a phone: entries, receipts and a backup must all work. This is the only
+   build with SQLite compiled by us.
 
-   ```text
-   git push origin master
-   git tag v1.4.0
-   git push origin v1.4.0
-   ```
+## 2. Fill in the recipe
 
-2. **Confirm the commit hash in the metadata still points at versionCode 3.**
-   `fdroid/com.dhadda.expense.yml` has `commit:` set to a full 40-character
-   hash. F-Droid requires a commit hash, *not* a tag name. If you add commits
-   before submitting, update that line to the commit you want built:
-
-   ```text
-   git rev-parse HEAD
-   ```
-
-## The submission
-
-### 1. Fork and branch
-
-- Register/log in at <https://gitlab.com>.
-- Fork <https://gitlab.com/fdroid/fdroiddata>.
-- Clone your fork, branch off `master`, named after the app id:
-
-   ```text
-   git clone https://gitlab.com/<you>/fdroiddata.git
-   cd fdroiddata
-   git checkout -b com.dhadda.expense
-   ```
-
-### 2. Add the metadata file
+In `fdroid/com.dhadda.expense.yml` set `versionName`, `versionCode`, `commit` (all 40 characters),
+`CurrentVersion` and `CurrentVersionCode`:
 
 ```text
-copy C:\Users\obino\Desktop\Dhadda\fdroid\com.dhadda.expense.yml  metadata/com.dhadda.expense.yml
-git add metadata/com.dhadda.expense.yml
-git commit -m "Add Dhadda 1.4.0 (New App)"
-git push origin com.dhadda.expense
+git rev-parse vX.Y.Z
+node fdroid/scan_sim.js      # must say OK
 ```
 
-### 3. Optional but recommended: test the build first
+Check `fastlane/metadata/android/en-US/`: the description and screenshots match the app, and
+`changelogs/<versionCode>.txt` exists (at most 500 characters).
 
-F-Droid publishes build logs at `https://f-droid.org/repo/<appid>_<vercode>.log.gz`,
-but you can catch problems before submitting with `fdroidserver` locally:
+## 3. Test on F-Droid's system (owner: GitLab account)
 
-```text
-fdroid readmeta com.dhadda.expense     # must report no syntax errors
-fdroid lint com.dhadda.expense         # must report no warnings
-fdroid build -v -l com.dhadda.expense  # actually builds it
-fdroid checkupdates com.dhadda.expense # fills in auto fields
-fdroid rewritemeta com.dhadda.expense # normalises formatting
-```
+1. Sign up at <https://gitlab.com> and fork <https://gitlab.com/fdroid/fdroiddata>.
+2. In the fork, make a branch `com.dhadda.expense` and add the recipe as `metadata/com.dhadda.expense.yml`, without the
+   comment lines at its top.
+3. The fork's pipeline builds the app and compares it with our signed file. Nothing is submitted yet. If the files
+   differ, its log and [F-Droid's guide](https://f-droid.org/docs/Reproducible_Builds/) show where.
 
-If `fdroid build` fails, the log names the exact step. The most likely
-failures, in order:
+If they cannot be made identical, remove `binary` and `AllowedAPKSigningKeys`. F-Droid then signs with its own key, and
+people must reinstall (after a backup) to move between the two copies. That is the owner's decision.
 
-- **Flutter version.** The recipe pins `flutter@stable` to tag `3.47.2`. The
-  tag exists upstream; if their srclib checkout fails, that is the cause.
-- **The scanner refusing committed binaries** in `assets/webapp/`. The recipe
-  `scanignore`s it, but reviewers may still ask you to `rm` and rebuild it in
-  `prebuild` instead.
-- **Prebuild/pub-cache.** The recipe relocates `PUB_CACHE` inside the scanned
-  tree so dependency licences get checked. Some environments need extra
-  `flutter precache`.
+## 4. Submit (owner)
 
-### 4. Open the merge request
-
-- Push the branch (step 2), then open an MR from your branch to
-  `fdroid/fdroiddata`.
-- Check the CI/CD pipeline on your fork is green.
-- Fill in the MR template, mention the app is new, and note that the author
-  consents to inclusion.
-
-### 5. Wait
-
-Packagers pick up new-app MRs from a queue. Expect questions; answer quickly.
-After acceptance, the buildserver builds and publishes it — typically 24–48h.
+Open a merge request from that branch to `fdroid/fdroiddata`, named "New App: com.dhadda.expense", and fill in its form.
+Answer the reviewers' questions, and answer honestly if they ask whether AI wrote code. Of 40 new apps accepted around
+New Year 2027, half had waited more than 22 days, one 154.
 
 ## Afterwards
 
-- F-Droid publishes under its own key. Your GitHub release is signed with your
-  key. **A user cannot switch between the two without reinstalling.**
-- When you release 1.4.1, push the tag; `fdroid checkupdates` opens an MR for
-  you automatically (that is what `AutoUpdateMode: Version` +
-  `UpdateCheckMode: Tags` do).
+F-Droid looks for new tags by itself and builds each new release. From 2027 Google asks developers to register apps
+shared outside Google Play as well: see "Installing outside an app store" in `docs/PLAY_STORE.md`.

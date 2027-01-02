@@ -13,9 +13,20 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const REPO = 'C:/Users/obino/Desktop/Dhadda';
-const files = execSync('git ls-files', { cwd: REPO, encoding: 'utf8' })
+const REPO = path.join(__dirname, '..');
+
+// The lists come from the recipe itself, so the two cannot drift apart.
+const recipe = fs.readFileSync(
+  path.join(REPO, 'fdroid/com.dhadda.expense.yml'), 'utf8');
+function list(field) {
+  const block = recipe.match(new RegExp(`^    ${field}:\\r?\\n((?:      - .*\\r?\\n)+)`, 'm'));
+  return block ? [...block[1].matchAll(/- (.*?)\r?\n/g)].map(m => m[1]) : [];
+}
+const removed = list('rm');
+
+const tracked = execSync('git ls-files', { cwd: REPO, encoding: 'utf8' })
   .split('\n').filter(Boolean);
+const files = tracked.filter(f => !removed.some(r => f.startsWith(r + '/')));
 
 const textchars = new Set([7,8,9,10,12,13,27]);
 for (let i = 0x20; i < 0x100; i++) textchars.add(i);
@@ -86,17 +97,8 @@ function run(label, scanignore, scandelete) {
   return errors;
 }
 
-const OLD = run('OLD recipe (what I had submitted)',
-  ['assets/webapp/canvaskit', 'assets/webapp/assets/assets'], ['.pub-cache']);
-const NEW = run('NEW recipe (single directory entry)',
-  ['assets/webapp'], ['.pub-cache']);
-const NONE = run('NO scanignore at all (baseline)',
-  [], ['.pub-cache']);
-
-console.log('\n--- verdict ---');
-if (NONE > 0 && OLD > 0 && NEW === 0) {
-  console.log('OK: without scanignore the build WOULD fail;');
-  console.log('    old recipe still failed; new recipe clears the scanner.');
-} else {
-  console.log(`UNEXPECTED: baseline=${NONE} old=${OLD} new=${NEW}`);
-}
+console.log(`removed by the recipe: ${removed.join(', ')} (${tracked.length - files.length} files)`);
+const errors = run('fdroid/com.dhadda.expense.yml',
+  list('scanignore'), list('scandelete'));
+console.log(errors === 0 ? '\nOK' : '\nF-Droid would refuse to build this');
+process.exit(errors === 0 ? 0 : 1);

@@ -150,4 +150,5 @@ change pushed from the computer is refused so that it is sent again.
 - No per-record sync metadata yet (Phase 4); no encryption (Phase 3); store
   still notifies broadly (later performance work).
 - sqlite3 v3 ships its own native libs via build hooks (no separate libs
-  package); F-Droid native-binary provenance to be confirmed at submission.
+  package); by default they are downloaded ready-made from
+  the package's GitHub releases. The F-Droid build compiles the same SQLite version from source (`docs/FDROID.md`).

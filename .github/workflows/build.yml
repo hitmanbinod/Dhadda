@@ -59,7 +59,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
-  apk:
+  version:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -80,6 +80,14 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "new=$new" >> "$GITHUB_OUTPUT"
           echo "$tag, new: $new"
+
+  apk:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -96,7 +104,7 @@ jobs:
       # release APK. WITHOUT secrets it fails here (never silently
       # debug-signed) - see docs/RELEASE.md.
       - name: Install Android signing keys (new versions only)
-        if: steps.version.outputs.new == 'true'
+        if: needs.version.outputs.new == 'true'
         env:
           DHADDA_KEYSTORE_BASE64: ${{ secrets.DHADDA_KEYSTORE_BASE64 }}
           DHADDA_KEYSTORE_PASSWORD: ${{ secrets.DHADDA_KEYSTORE_PASSWORD }}
@@ -118,7 +126,7 @@ jobs:
       # decodes stack traces (`flutter symbolize`).
       - name: Build release APK (signed for a new version, dev-marked otherwise)
         env:
-          NEW: ${{ steps.version.outputs.new }}
+          NEW: ${{ needs.version.outputs.new }}
         run: |
           if [[ "$NEW" == true ]]; then
             flutter build apk --release --obfuscate --split-debug-info=build/symbols
@@ -133,7 +141,7 @@ jobs:
       # can move between them. The checks stop a release that phones would
       # refuse, or that could never update itself again.
       - name: Update files (new versions only)
-        if: steps.version.outputs.new == 'true'
+        if: needs.version.outputs.new == 'true'
         run: |
           mv dist/app-release.apk "dist/dhadda-$TAG.apk"
           flutter build apk --release --obfuscate --split-per-abi --split-debug-info=build/symbols-split \
@@ -156,7 +164,7 @@ jobs:
               || { echo "::error::$apk cannot update itself"; exit 1; }
           done
         env:
-          TAG: ${{ steps.version.outputs.tag }}
+          TAG: ${{ needs.version.outputs.tag }}
           # The public fingerprint of the release certificate (in every APK).
           DHADDA_CERT_SHA256: 9759a35674ee5e94c93aef6a7da4430a114cdccb738c600cefbb123de858d387
       - uses: actions/upload-artifact@v4
@@ -167,6 +175,64 @@ jobs:
         with:
           name: expense-symbols
           path: build/symbols*
+
+  # The APK F-Droid can publish with Dhadda's own signature, so that people can
+  # move between GitHub and F-Droid without reinstalling. F-Droid builds the same
+  # commit itself and publishes this file only if its own is identical: keep the
+  # steps equal to fdroid/com.dhadda.expense.yml. It has no updater.
+  fdroid:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      NEW: ${{ needs.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.2"
+          cache: true
+      - name: Build as F-Droid does (unsigned)
+        run: |
+          export PUB_CACHE="$PWD/.pub-cache"
+          flutter pub get --enforce-lockfile
+          python3 scripts/fdroid_prepare.py
+          flutter build apk --release --android-project-arg dhaddaAllowUnsignedRelease=true
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/dhadda-$TAG-fdroid.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging "dist/dhadda-$TAG-fdroid.apk" > badging.txt
+          if grep -q "REQUEST_INSTALL_PACKAGES" badging.txt; then
+            echo "::error::The F-Droid APK must not update itself"; exit 1; fi
+      - name: Sign it (new versions only)
+        if: needs.version.outputs.new == 'true'
+        env:
+          DHADDA_KEYSTORE_BASE64: ${{ secrets.DHADDA_KEYSTORE_BASE64 }}
+          DHADDA_KEYSTORE_PASSWORD: ${{ secrets.DHADDA_KEYSTORE_PASSWORD }}
+          DHADDA_KEY_ALIAS: ${{ secrets.DHADDA_KEY_ALIAS }}
+          DHADDA_KEY_PASSWORD: ${{ secrets.DHADDA_KEY_PASSWORD }}
+          DHADDA_CERT_SHA256: 9759a35674ee5e94c93aef6a7da4430a114cdccb738c600cefbb123de858d387
+        run: |
+          test -n "$DHADDA_KEYSTORE_BASE64" || { echo "::error::New version without signing secrets."; exit 1; }
+          echo "$DHADDA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/dhadda-release.jks"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/dhadda-release.jks" --ks-key-alias "$DHADDA_KEY_ALIAS" \
+            --ks-pass env:DHADDA_KEYSTORE_PASSWORD --key-pass env:DHADDA_KEY_PASSWORD "dist/dhadda-$TAG-fdroid.apk"
+          rm -f "$RUNNER_TEMP/dhadda-release.jks" dist/*.idsig
+          "$tools/apksigner" verify --print-certs "dist/dhadda-$TAG-fdroid.apk" | tee certs.txt
+          grep -qi "SHA-256 digest: $DHADDA_CERT_SHA256" certs.txt \
+            || { echo "::error::The F-Droid APK is not signed with Dhadda's key"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fdroid-apk
+          path: dist/
 
   # Golden images are recorded on Windows. Linux draws text edges a little
   # differently (1-8% of pixels), so the Linux jobs skip the comparison
@@ -192,23 +258,28 @@ jobs:
   # Everything passed: the files wait in a draft for the owner's yes. A newer
   # push replaces the draft; a release that is out is never touched.
   draft:
-    needs: [test, apk, goldens, web]
-    if: needs.apk.outputs.new == 'true'
+    needs: [version, test, apk, fdroid, goldens, web]
+    if: needs.version.outputs.new == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ needs.apk.outputs.tag }}
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: expense-apk
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: fdroid-apk
+          path: dist
       - run: |
           cd dist
           test -f "dhadda-$TAG.apk" && test -f update.json
+          test -f "dhadda-$TAG-fdroid.apk"
           test "$(ls dhadda-*.apk.gz | wc -l)" = 3
           sha256sum dhadda-*.apk dhadda-*.apk.gz update.json > SHA256SUMS
           cat SHA256SUMS

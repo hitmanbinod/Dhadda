@@ -6,6 +6,8 @@
 .flutter-plugins-dependencies
 .packages
 .pub-cache/
+# Made by scripts/fdroid_prepare.py
+.sqlite/
 .pub/
 build/
 coverage/

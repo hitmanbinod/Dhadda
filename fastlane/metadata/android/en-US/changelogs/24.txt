@@ -1,0 +1,6 @@
+Split a bill with anyone.
+
+- No group needed: Ledger, Groups, then the plus.
+- Before you save, a line says who will owe whom.
+- Add people to a group one after another, and correct a name.
+- Fixed: a name already in the group disappeared without a word.

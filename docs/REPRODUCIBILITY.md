@@ -7,6 +7,9 @@ never be mistaken for release artifacts — see §"Three artifact
 identities". Cross-environment demonstration (e.g. F-Droid infra) is
 still external.
 
+The file for F-Droid (`docs/FDROID.md` §6, 2027-01-02) is made to be identical on GitHub's runner and on F-Droid's
+server. Whether it is has not been shown yet.
+
 ## Demonstrated: two full unsigned rebuilds are bit-identical
 
 `DHADDA_ALLOW_UNSIGNED_RELEASE=1 flutter build apk --release`, twice,

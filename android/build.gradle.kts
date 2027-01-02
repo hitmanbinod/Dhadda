@@ -22,7 +22,8 @@ subprojects {
 // Dhadda scans QR codes only (lib/screens/scan_screen.dart). Without the other
 // barcode types and the parts nothing calls, the scanner library is 0.9 MB
 // instead of 2.6 MB per phone type. Scanning another type needs its
-// ZXING_ENABLE_ switch back on.
+// ZXING_ENABLE_ switch back on. No build ID: it would differ per computer, and
+// F-Droid must be able to build the same file (docs/FDROID.md).
 subprojects {
     if (name == "flutter_zxing") {
         plugins.withId("com.android.library") {
@@ -33,7 +34,7 @@ subprojects {
                     "-DZXING_ENABLE_DATAMATRIX=OFF",
                     "-DZXING_ENABLE_MAXICODE=OFF",
                     "-DZXING_ENABLE_PDF417=OFF",
-                    "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--exclude-libs,ALL -Wl,--gc-sections",
+                    "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,--build-id=none",
                 )
             }
         }

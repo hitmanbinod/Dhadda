@@ -1,0 +1,6 @@
+Payments from your apps, and easier groups.
+
+- Payments from the notifications of the apps you choose: Automatic tracking.
+- Edit money you lent or borrowed: person, amount, date or note.
+- Groups show who owes you or whom you owe, with a Settle button.
+- The top of every page is even, and glides up as you scroll.

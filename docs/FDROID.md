@@ -53,7 +53,7 @@ at F-Droid submission time. Re-audit on every dependency change.
 | path_provider 2.1.6 | DB file location | MIT | yes | none |
 | path 1.9.1 | path join | MIT | yes | none |
 | drift_dev 2.34.6 / build_runner 2.16.1 (dev-only) | codegen | MIT | yes | build-time only |
-| sqlite3 3.x (transitive via drift) | native SQLite via build hooks | public-domain SQLite + MIT wrapper | yes in code | **Open item:** native libs now compile from source at build time via hooks (better than prebuilt `.so`), but F-Droid native-binary provenance must still be confirmed at submission; the obsolete `sqlite3_flutter_libs` stub was evaluated and removed |
+| sqlite3 3.x (used by drift) | native SQLite via build hooks | public-domain SQLite + MIT wrapper | yes | By default its hook **downloads a ready-made library from GitHub** (an earlier note here said it compiles from source; that was wrong). The F-Droid build compiles it from the official source: `scripts/fdroid_prepare.py` |
 
 No Firebase/GMS/ads/analytics anywhere (lockfile re-scanned clean). No
 dependency replaced for this audit. License snapshot: everything permissive.
@@ -74,124 +74,37 @@ offline-first, no account/cloud/fees), `images/icon.png` (from
 F-Droid build metadata (package ID `com.dhadda.expense`, source ref, build
 recipe) still belongs in the F-Droid data repo / later phase — not invented here.
 
-## 6. Phase 8 submission reference (for the fdroiddata entry)
+## 6. How the F-Droid build works (2027-01-02)
 
-Upstream facts an F-Droid submission needs (verified this phase):
+Order of stores, decided by the owner on 2027-01-02: F-Droid first, then Google Play. Steps to submit:
+`docs/FDROID_SUBMIT.md`. Recipe: `fdroid/com.dhadda.expense.yml`.
 
-```text
-Application ID: com.dhadda.expense
-Current version: 1.4.0 / versionCode 3
-License (SPDX): Apache-2.0
-Source: <upstream git URL> at tag v1.4.0 (tag naming: v<version>)
-Category: Finance Manager (from fdroiddata/config/categories.yml; there is
-  no "Money" category)
-Flutter: 3.47.2 (see .fvmrc; CI pins flutter-version 3.47.2)
-JDK: 17; AGP/Kotlin per android/settings.gradle.kts
-Build flavor: default; build command: flutter build apk --release
-  WITHOUT maintainer key material (F-Droid signs its own builds;
-  android/key.properties is git-ignored and absent upstream). The
-  Gradle fail-closed check must be satisfied by the F-Droid recipe, never
-  by weakening it -- see "F-Droid build recipe" below for the exact flag.
-Pre-build: flutter pub get --enforce-lockfile;
-  dart run build_runner build --delete-conflicting-outputs
-Anti-features: none apply (no network services, no ads, no tracking,
-  no non-free dependencies; local-network sync is user-initiated on a
-  trusted LAN and documented in docs/SECURITY_LAN.md)
-```
+**One signing key.** F-Droid normally signs with its own key, and then nobody can move between the GitHub and
+F-Droid copies without reinstalling. It can instead publish our signed file, if the file it builds itself is identical.
+So every release has an extra file, `dhadda-vX.Y.Z-fdroid.apk` (CI job `fdroid`), built with the same steps as the recipe:
+keep the two equal. If they differ, F-Droid publishes nothing for that version.
 
-### F-Droid build recipe
-
-`android/app/build.gradle.kts` fails CLOSED on a release build that has
-neither key material nor an explicit opt-in, so a plain
-`flutter build apk --release` cannot succeed upstream. That is deliberate
-for maintainer builds; F-Droid needs a supported way in.
-
-The opt-in is accepted as either an environment variable or a Gradle
-property (`-PdhaddaAllowUnsignedRelease=true`). F-Droid's build metadata has
-no field that sets an arbitrary environment variable, so the recipe passes it
-on the `flutter build` command line via `--android-project-arg`:
-
-```yaml
-build:
-  - export PUB_CACHE=$(pwd)/.pub-cache
-  - $$flutter$$/bin/flutter build apk --release --android-project-arg "dhaddaAllowUnsignedRelease=true"
-output: build/app/outputs/flutter-apk/app-release.apk
-```
-
-An unsigned build has no in-app updater and no `REQUEST_INSTALL_PACKAGES`: F-Droid updates its own copies.
-
-Note `--android-project-arg` takes `key=value` — it adds the `-P` itself, so
-do not include it. (An earlier draft of this doc used a `properties:` YAML
-field; that field does not exist in F-Droid's build metadata. The correct
-fields are `build`, `output`, `gradleprops`, `scanignore`/`scandelete`, and
-`rm`.)
-
-The complete, ready-to-copy metadata file is **`fdroid/com.dhadda.expense.yml`**,
-modelled on F-Droid's own `templates/build-flutter.yml`.
-
-**What was verified locally** (clean `git clone` of the pinned commit, no
-`android/key.properties`):
-
-| Check | Result |
+| Difference from our other release files | Why |
 |---|---|
-| `flutter build apk --release` (no opt-in) | fails closed, as designed |
-| `flutter pub get --enforce-lockfile` | lockfile honored |
-| `flutter build apk --release --android-project-arg "dhaddaAllowUnsignedRelease=true"` | succeeds, 88.4 MB |
-| Output APK signature | genuinely unsigned (F-Droid applies its own key) |
-| applicationId / versionCode / versionName | `com.dhadda.expense` / `3` / `1.4.0` |
+| No updater and no `REQUEST_INSTALL_PACKAGES` | F-Droid updates its own copies |
+| SQLite compiled from source, same version | F-Droid does not accept a library downloaded ready-made |
+| No `--obfuscate`, no `--split-debug-info` | Fewer things that can differ between two computers |
+| One file for every phone type, build number as it is | With F-Droid's numbering per type a phone could not go back to a GitHub file |
 
-**Not yet verified:** an actual `fdroid build` inside F-Droid's container. That
-needs their buildserver; the Flutter 3.47.2 tag does exist upstream, which is
-what the `srclibs: [flutter@stable]` + `git -C $$flutter$$ checkout -f 3.47.2`
-pin depends on.
+`scripts/fdroid_prepare.py` does what only this build needs, after `flutter pub get`. It changes `pubspec.yaml` and the
+package cache in the checkout: run it only in a copy, never commit the result. When the `sqlite3` package moves on, it
+stops until its SQLite version is updated.
 
-### Known F-Droid friction points
+For all builds: the list of libraries that Android's build tools encrypt for Google is left out of APKs
+(`dependenciesInfo`), because F-Droid's scanner rejects it; the scanner library has no build ID, which would differ per computer.
 
-1. **Category.** F-Droid rejects categories not in
-   `fdroiddata/config/categories.yml`. The correct value for this app is
-   `Finance Manager` (there is no `Money` category).
-2. **The scanner is the real risk, and it was a real bug.** fdroidserver's
-   `scan_source` rejects `.wasm` unconditionally (since fdroidserver 2.3.0)
-   and flags binary-looking `.bin` files, aborting the build with
-   `Can't build due to N errors while scanning`. The scan runs **before** any
-   build command, so it cannot be handled at build time, and `--skip-scan` is
-   refused outright when `scandelete` is present.
+F-Droid's scanner refuses ready-made binaries in the source. The old web bundle in `archive/` has seven, so the recipe
+removes that folder. Check after adding files: `node fdroid/scan_sim.js` (it reads the recipe; must say OK).
 
-   `assets/webapp/` contains six CanvasKit/SkWasm engines (~34 MB) plus
-   `AssetManifest.bin`, so it needed `scanignore`. Two traps, both hit:
+**Anti-features:** none expected. **Rules to know:**
+[6 months of public development](https://f-droid.org/docs/Inclusion_Policy/) unless the app has proven users: from about
+2027-03-08, since the GitHub repository dates from 2026-09-08. IzzyOnDroid is not an option: its
+[policy](https://izzyondroid.org/docs/general/AppInclusionPolicy/) rejects code written with AI.
 
-   - `scanignore` matches by **string prefix**, so one `assets/webapp` entry
-     covers every `.wasm` including the nested `chromium/` and `webparagraph/`
-     copies — narrow entries are unnecessary.
-   - An entry that **matches nothing is itself an error**
-     (`Non-exist scanignore path`), so a plausible-but-wrong path fails the
-     build just as hard.
-
-   `fdroid/scan_sim.js` reproduces the scanner's hard-error rules against the
-   real tree so this can be re-checked without a full build:
-
-   ```text
-   node fdroid/scan_sim.js
-   # no scanignore:  7 errors    (build aborts)
-   # old recipe:     3 errors    (build aborts)
-   # current recipe: 0 errors
-   ```
-
-3. **`commit:` must be a full 40-character hash**, not a tag name. Tags are
-   still needed for `UpdateCheckMode: Tags` to detect future releases, so tag
-   `v1.4.0` even though the recipe references a commit hash.
-4. **`--split-per-abi` is not used.** A single universal APK is simpler for a
-   first submission. Splitting would cut per-device size but requires three
-   build blocks plus `VercodeOperation`, which changes the version-code
-   scheme.
-5. **`scan_binary` is off on the official buildserver**, so F-Droid's
-   post-build APK blocklist scan does not apply. Worth re-checking if that
-   ever changes.
-6. **Two signatures, two installs.** F-Droid signs with its own key, so the
-   artifact differs from the maintainer-signed GitHub build. Switching between
-   them requires a reinstall — Android refuses to replace an app signed by a
-   different key.
-
-This is metadata readiness, not acceptance: F-Droid review and
-inclusion remain an external process. Reproducibility status is in
-`docs/REPRODUCIBILITY.md`.
+**Not verified:** a build in F-Droid's own container, and that its file equals ours. Only its checks on GitLab can show
+that (`docs/FDROID_SUBMIT.md`, step 3).
