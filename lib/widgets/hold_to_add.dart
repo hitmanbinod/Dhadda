@@ -52,8 +52,8 @@ class HoldToAdd extends StatefulWidget {
     super.key,
     required this.drops,
     required this.onPick,
-    required this.open,
     required this.child,
+    this.rest,
     this.page,
   });
 
@@ -61,8 +61,9 @@ class HoldToAdd extends StatefulWidget {
   final List<QuickAdd> drops;
   final ValueChanged<DropPick> onPick;
 
-  /// True while the drops are on the screen, until the last has gone.
-  final ValueNotifier<bool> open;
+  /// True while nothing behind the drops changes, so that the page can rest as
+  /// one picture: until they have gone, or something was picked that stays on it.
+  final ValueNotifier<bool>? rest;
 
   /// A small picture of the page behind, for the glass.
   final PagePicture? Function()? page;
@@ -115,8 +116,8 @@ class HoldToAddState extends State<HoldToAdd>
     _ticker.dispose();
     _scene?.dispose();
     if (_scene != null) {
-      final open = widget.open;
-      WidgetsBinding.instance.addPostFrameCallback((_) => open.value = false);
+      final rest = widget.rest;
+      WidgetsBinding.instance.addPostFrameCallback((_) => rest?.value = false);
     }
     super.dispose();
   }
@@ -184,7 +185,12 @@ class HoldToAddState extends State<HoldToAdd>
     final scene = _scene!;
     _picked = true;
     _wake();
-    widget.onPick(DropPick(widget.drops[i], scene.spots[i], _hide, close));
+    widget.onPick(
+      DropPick(widget.drops[i], scene.spots[i], _hide, () {
+        widget.rest?.value = false;
+        close();
+      }),
+    );
   }
 
   // ---------- out and back ----------
@@ -211,7 +217,7 @@ class HoldToAddState extends State<HoldToAdd>
       still: still,
     )..out = true;
     Haptics.tap();
-    widget.open.value = true;
+    widget.rest?.value = true;
     setState(_portal.show);
     _wake();
   }
@@ -229,7 +235,7 @@ class HoldToAddState extends State<HoldToAdd>
     _ticker.stop();
     _scene!.dispose();
     _scene = null;
-    widget.open.value = false;
+    widget.rest?.value = false;
     if (mounted) setState(_portal.hide);
   }
 

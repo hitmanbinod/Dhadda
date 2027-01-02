@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
@@ -19,7 +18,7 @@ import 'tab_carry.dart' show PagePicture;
 
 /// Phone-only floating bar: four tab items in a capsule plus a round Add
 /// button. Sizes, radii and colours come from tokens and theme roles.
-class FloatingBottomBar extends StatefulWidget {
+class FloatingBottomBar extends StatelessWidget {
   static const _labels = ['Home', 'History', 'Insights', 'Ledger'];
 
   final int selectedIndex;
@@ -36,6 +35,9 @@ class FloatingBottomBar extends StatefulWidget {
   /// A small picture of the page behind, for the glass of the drops.
   final PagePicture? Function()? page;
 
+  /// As [HoldToAdd.rest].
+  final ValueNotifier<bool>? rest;
+
   const FloatingBottomBar({
     super.key,
     required this.selectedIndex,
@@ -45,21 +47,11 @@ class FloatingBottomBar extends StatefulWidget {
     this.drops = const [],
     this.onDrop,
     this.page,
+    this.rest,
   });
 
   /// Full-width fade behind the bar. Transparent to taps.
   static Widget scrim(AppColors colors) => FloatingGlassPill.scrim(colors);
-
-  @override
-  State<FloatingBottomBar> createState() => _FloatingBottomBarState();
-}
-
-class _FloatingBottomBarState extends State<FloatingBottomBar> {
-  static const _labels = FloatingBottomBar._labels;
-
-  /// The bar's own glass rests while the drops are out. Never disposed: a lock
-  /// can take the bar away with the drops out, and they still report back.
-  final ValueNotifier<bool> _dropsOut = ValueNotifier(false);
 
   @override
   Widget build(BuildContext context) {
@@ -72,13 +64,12 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
         children: [
           Expanded(
             child: FloatingBarCapsule(
-              hold: _dropsOut,
               child: Stack(
                 children: [
                   // One indicator that travels between tabs with the shared glide,
                   // so the selection moves rather than blinking.
                   PillTrack(
-                    index: widget.selectedIndex,
+                    index: selectedIndex,
                     count: _labels.length,
                     pill: _pill(context, colors),
                   ),
@@ -92,13 +83,13 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
               ),
             ),
           ),
-          if (widget.showAdd) ...[
+          if (showAdd) ...[
             const SizedBox(width: DesignTokens.navGap),
             HoldToAdd(
-              drops: widget.onDrop == null ? const [] : widget.drops,
-              onPick: (pick) => widget.onDrop?.call(pick),
-              page: widget.page,
-              open: _dropsOut,
+              drops: onDrop == null ? const [] : drops,
+              onPick: (pick) => onDrop?.call(pick),
+              page: page,
+              rest: rest,
               child: Builder(
                 builder: (context) => PressScale(
                   pressedScale: 0.92,
@@ -120,7 +111,7 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
   );
 
   Widget _item(int index, AppColors colors, Duration duration) {
-    final selected = index == widget.selectedIndex;
+    final selected = index == selectedIndex;
     final tab = AppIcons.tabs[index];
     return FloatingBarItem(
       inkKey: Key('nav-${_labels[index].toLowerCase()}'),
@@ -135,9 +126,9 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
         color: color,
       ),
       onTap: () {
-        if (index == widget.selectedIndex) return;
+        if (index == selectedIndex) return;
         Haptics.selection();
-        widget.onDestinationSelected(index);
+        onDestinationSelected(index);
       },
     );
   }
@@ -170,7 +161,7 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
               // Let go after a hold: that was no tap.
               if (HoldToAdd.maybeOf(context)?.held ?? false) return;
               Haptics.tap();
-              widget.onAdd();
+              onAdd();
             },
             child: SizedBox(
               width: DesignTokens.addSize,
@@ -207,16 +198,12 @@ class FloatingBarFrame extends StatelessWidget {
 
 /// The frosted capsule the items sit in.
 class FloatingBarCapsule extends StatelessWidget {
-  const FloatingBarCapsule({super.key, required this.child, this.hold});
+  const FloatingBarCapsule({super.key, required this.child});
 
   final Widget child;
 
-  /// Keeps the glass flat while true, see [FloatingGlassPill.hold].
-  final ValueListenable<bool>? hold;
-
   @override
   Widget build(BuildContext context) => FloatingGlassPill(
-    hold: hold,
     child: Container(
       height: DesignTokens.navHeight,
       padding: const EdgeInsets.all(DesignTokens.navPadding),

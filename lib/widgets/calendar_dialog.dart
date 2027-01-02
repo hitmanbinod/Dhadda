@@ -11,6 +11,7 @@ import '../theme/palette.dart';
 import '../theme/shape.dart';
 import '../theme/tokens.dart';
 import 'settings_row.dart' show PillSegments;
+import 'still_dialog.dart';
 
 /// An inclusive range of calendar days (both at 00:00) returned by
 /// [showRangePickerDialog]. A single day has [start] == [end].
@@ -48,8 +49,8 @@ Future<DateTime?> showDayPickerDialog({
   return picked?.start;
 }
 
-/// Picks a month of the calendar chosen in Settings: one tap on it is enough.
-/// Gives its first day.
+/// Picks a month: one tap on it is enough. Gives [initialDate] when that lies in
+/// it, else its first day.
 Future<DateTime?> showMonthPickerDialog({
   required BuildContext context,
   required DateTime initialDate,
@@ -87,26 +88,12 @@ Future<DateRangeSelection?> showRangePickerDialog({
   ),
 );
 
-Future<DateRangeSelection?> _show(BuildContext context, Widget dialog) {
-  return showGeneralDialog<DateRangeSelection>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Close the calendar',
-    barrierColor: AppColors.of(context).shadow.withValues(alpha: 0.6),
-    transitionDuration: Motion.of(context, Motion.fast),
-    pageBuilder: (_, _, _) => dialog,
-    transitionBuilder: (_, animation, _, child) {
-      final eased = CurvedAnimation(parent: animation, curve: Motion.ease);
-      return FadeTransition(
-        opacity: eased,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.96, end: 1).animate(eased),
-          child: child,
-        ),
-      );
-    },
-  );
-}
+Future<DateRangeSelection?> _show(BuildContext context, Widget dialog) =>
+    showStillDialog(
+      context,
+      barrierLabel: 'Close the calendar',
+      dialog: dialog,
+    );
 
 /// The one calendar of Dhadda: a centred card for a single day or a [range].
 ///
@@ -135,8 +122,7 @@ class CalendarDialog extends StatefulWidget {
   final DateTime? last;
   final bool range;
 
-  /// Only the months are listed, and a tap on one is the answer. [label] is the
-  /// title then, and there is no AD | BS: the page behind has one of them.
+  /// Only the months are listed, and a tap on one is the answer.
   final bool monthOnly;
 
   /// What is being picked, for TalkBack.
@@ -270,6 +256,17 @@ class _CalendarDialogState extends State<CalendarDialog> {
     });
   }
 
+  void _done() {
+    var start = _start;
+    if (widget.monthOnly && !_month.contains(start)) start = _month.start;
+    Navigator.of(context).pop(
+      DateRangeSelection(
+        start: start,
+        end: widget.monthOnly ? start : _end ?? start,
+      ),
+    );
+  }
+
   String _headline() {
     final end = _end ?? _start;
     final text = appDayRange(_start, end, calendar: _calendar);
@@ -338,7 +335,12 @@ class _CalendarDialogState extends State<CalendarDialog> {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  widget.monthOnly ? widget.label : _headline(),
+                  widget.monthOnly
+                      ? appCalendarMonthName(
+                          _month.index % 12 + 1,
+                          bikram: _isBs,
+                        )
+                      : _headline(),
                   key: const Key('picker-headline'),
                   maxLines: 1,
                   style: text.displaySmall!.copyWith(
@@ -353,16 +355,14 @@ class _CalendarDialogState extends State<CalendarDialog> {
             ),
           ),
         ),
-        if (!widget.monthOnly) ...[
-          const SizedBox(width: Spacing.md),
-          PillSegments(
-            compact: true,
-            labels: const ['AD', 'BS'],
-            keys: const [Key('picker-ad'), Key('picker-bs')],
-            selected: _isBs ? 1 : 0,
-            onChanged: (i) => _useCalendar(i == 1),
-          ),
-        ],
+        const SizedBox(width: Spacing.md),
+        PillSegments(
+          compact: true,
+          labels: const ['AD', 'BS'],
+          keys: const [Key('picker-ad'), Key('picker-bs')],
+          selected: _isBs ? 1 : 0,
+          onChanged: (i) => _useCalendar(i == 1),
+        ),
       ],
     ),
   );
@@ -474,12 +474,18 @@ class _CalendarDialogState extends State<CalendarDialog> {
     },
     child: SizedBox(
       height: _weekdays + _row * 6,
-      // One sheet of ink for every day, not one each.
-      child: Material(
-        type: MaterialType.transparency,
-        child: _Arrive(
-          key: ValueKey((_isBs, _months, _month.index)),
-          from: _from,
+      child: _Arrive(
+        // In the list of months only another year moves.
+        key: ValueKey((
+          _isBs,
+          _months,
+          _months ? _month.index ~/ 12 : _month.index,
+        )),
+        from: _from,
+        // One sheet of ink for every day, not one each; inside what moves, or
+        // the pill of the chosen month would stay behind its name.
+        child: Material(
+          type: MaterialType.transparency,
           child: _months ? _monthList(colors, text) : _dayGrid(colors, text),
         ),
       ),
@@ -523,9 +529,8 @@ class _CalendarDialogState extends State<CalendarDialog> {
             : () {
                 Haptics.selection();
                 if (widget.monthOnly) {
-                  final day = _calendar.periodByIndex(index).start;
-                  Navigator.of(context)
-                      .pop(DateRangeSelection(start: day, end: day));
+                  setState(() => _month = _calendar.periodByIndex(index));
+                  _done();
                   return;
                 }
                 setState(() {
@@ -727,13 +732,7 @@ class _CalendarDialogState extends State<CalendarDialog> {
             child: Row(
               children: [
                 button('Cancel', () => Navigator.of(context).pop()),
-                if (!widget.monthOnly)
-                  button(
-                    'OK',
-                    () => Navigator.of(context).pop(
-                      DateRangeSelection(start: _start, end: _end ?? _start),
-                    ),
-                  ),
+                button('OK', _done),
               ],
             ),
           ),

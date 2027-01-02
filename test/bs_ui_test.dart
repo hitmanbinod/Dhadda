@@ -89,7 +89,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home-month-title')));
     await tester.pumpAndSettle();
-    expect(find.text('Jump to month'), findsOneWidget);
+    expect(find.byKey(const Key('picker-month-7')), findsOneWidget);
     expect(find.text('Mangsir'), findsWidgets);
     await tester.tap(find.byKey(const Key('picker-month-7')));
     await tester.pumpAndSettle();

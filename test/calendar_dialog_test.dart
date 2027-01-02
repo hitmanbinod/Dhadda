@@ -1,5 +1,6 @@
 import 'package:expense/app_dates.dart';
 import 'package:expense/calendar/bs_calendar.dart' as bs;
+import 'package:expense/scroll_capture.dart';
 import 'package:expense/theme/app_theme.dart';
 import 'package:expense/theme/looks.dart';
 import 'package:expense/widgets/calendar_dialog.dart';
@@ -247,5 +248,115 @@ void main() {
       await _tap(t, 'month');
       expect(t.takeException(), isNull);
     }
+  });
+
+  testWidgets('months only: AD or BS, one tap answers, OK keeps the month', (
+    tester,
+  ) async {
+    Future<void> open(DateTime day) async {
+      setSize(tester, const Size(393, 851));
+      _result = 'none';
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(null, Brightness.dark),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => _result = await showMonthPickerDialog(
+                context: context,
+                initialDate: day,
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2027, 12, 31),
+                label: 'Jump to month',
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    await open(DateTime(2027, 1, 2));
+    expect(_headline(tester), 'January');
+    await _tap(tester, 'bs');
+    expect(_headline(tester), 'Poush');
+    await _ok(tester);
+    expect(_result, DateTime(2027, 1, 2), reason: 'the same month as before');
+
+    await open(DateTime(2027, 1, 2));
+    await _tap(tester, 'bs');
+    await _tap(tester, 'month-7');
+    expect(_result, bs.bsToAd(const bs.BsDate(2083, 7, 1)));
+
+    await open(DateTime(2027, 1, 2));
+    await _tap(tester, 'previous');
+    await _ok(tester);
+    expect(_result, DateTime(2026));
+  });
+
+  testWidgets('the page behind rests while the calendar is there', (
+    tester,
+  ) async {
+    Object? result = 'none';
+    setSize(tester, const Size(393, 851));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: kScrollCaptureBoundary,
+        child: MaterialApp(
+          theme: AppTheme.build(null, Brightness.dark),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showAppDatePicker(
+                context: context,
+                initialDate: DateTime(2026, 12, 20),
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2030),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final page = find.text('open');
+    await tester.tap(page);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(page, findsNothing, reason: 'not drawn while it comes');
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
+
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(page, findsNothing, reason: 'nor while it goes');
+    expect(result, 'none', reason: 'the answer waits until it has gone');
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    expect(result, DateTime(2026, 12, 20));
+
+    // Beside it, and Back.
+    for (final leave in [
+      () => tester.tapAt(const Offset(5, 5)),
+      tester.binding.handlePopRoute,
+    ]) {
+      await tester.tap(page);
+      await tester.pumpAndSettle();
+      await leave();
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+      expect(page, findsOneWidget);
+    }
+
+    // The phone is turned: the picture no longer fits.
+    await tester.tap(page);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(851, 393);
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    expect(_k('headline'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

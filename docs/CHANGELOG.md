@@ -15,7 +15,8 @@ Releases + F-Droid only.
 - Settings > Gestures is the page for all of these.
 - One calendar everywhere, in the middle of the screen and smaller than before, with an AD | BS switch in its corner. It is
   the same for a day and for a range, and the range can be picked in BS now.
-- A tap on the month at Home lists the months; one more tap opens that month.
+- A tap on the month at Home lists the months, in AD or BS; one more tap opens that month.
+- The calendar and the drops of the + move smoothly on slower phones too.
 - Entering your PIN is quicker and surer: a key answers on touch, there are no gaps between keys, and quick or sliding
   fingers count. The lock screen has a fingerprint key, and asks for your fingerprint each time it locks.
 - New About page, behind the version in Settings: Check for updates, the switch for automatic checks, What's new, and who

@@ -762,6 +762,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   /// Back after [_lead]: the same glide, the other way. The page is as it was
   /// left, with nothing on it pointed out.
+  /// Hold + has its drops out: the page under them rests as one picture, since
+  /// drawing it again takes longer than a frame on a budget phone.
+  late final ValueNotifier<bool> _dropsOut = ValueNotifier(false)
+    ..addListener(() => _pageRest.allowSnapshotting = _dropsOut.value);
+  final SnapshotController _pageRest = SnapshotController();
+
   void _returnFromLead() {
     final to = _cameFrom;
     final carry = _carry.currentState;
@@ -1380,6 +1386,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           // The open tab's scrolling reaches here too, so the nav capsule
           // drops its blur while a list moves, like that tab's top bar.
           child: ScrollActivityScope(
+            child: SnapshotWidget(
+            controller: _pageRest,
             child: Stack(
             children: [
               // The scaffold shrinks for the keyboard so prompts stay above it.
@@ -1506,6 +1514,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
               ),
             ],
             ),
+            ),
           ),
         ),
       ),
@@ -1547,6 +1556,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                       : const [],
                   onDrop: _openDrop,
                   page: () => _carry.currentState?.picture(),
+                  rest: _dropsOut,
                   selectedIndex: _index,
                   onDestinationSelected: _go,
                   onAdd: () {

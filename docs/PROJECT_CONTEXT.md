@@ -532,7 +532,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   made-up readings.
 - **Calendar** (`widgets/calendar_dialog.dart`, through `showAppDatePicker` and
   `showRangePickerDialog`): one dialog for a day and a range, AD or BS. Its switch changes
-  that dialog only, not the calendar chosen in Settings.
+  that dialog only, not the calendar chosen in Settings: a BS month picked at Home while
+  Settings is AD opens the AD month its first day lies in.
 - **About** (`about_screen.dart`, the version row): Check for updates, Check
   automatically, What's new, the developer, Email, Report a problem. `lib/contact.dart`
   and `ContactBridge.kt` open the mail app; the report holds the app version, Android

@@ -883,11 +883,16 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   a `cardBorder` edge; the circle under the finger keeps more of the accent (0.86) so its
   icon stays clear. No pill, no panel, no second row. The circle flows into the drop in its
   direction, one tick per choice; the middle cancels. The page is blurred once, when it
-  opens, and one painter draws everything: no widget is built and no live blur runs while it
+  opens, the page rests as one picture (`SnapshotWidget` in the shell), and one painter
+  draws everything: no widget is built and no live blur runs while it
   moves. Reduced motion: no springs, same choices.
 - **CalendarDialog:** the only calendar. Centred, on `colors.card`, six rows always so nothing
   jumps, AD | BS as `PillSegments` top right, tap the month name for months and years, swipe
-  for the next month. Home's month title opens it on the months alone. Fade and scale from 0.96 in `Motion.fast`. Never `showDatePicker`.
+  for the next month. Home's month title opens it on the months alone, with the same switch, Cancel
+  and OK; a tap on a month is the answer. Fade and scale from 0.96 in `Motion.fast`. Never `showDatePicker`.
+- **showStillDialog** (`still_dialog.dart`): a centred dialog over a page that is drawn once and
+  then not at all, so only the dialog costs anything. The answer comes after it has left. Use
+  it for a dialog in which something moves.
 - **Gestures page:** switch rows of Settings; what Hold + shows is a list of rows that end in
   a 22dp tick circle, dimmed once four are picked.
 - **PinPad / PinPadSheet:** PIN set, change and disable use one sheet with the lock screen's

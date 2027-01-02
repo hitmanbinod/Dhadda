@@ -54,7 +54,7 @@ class _Bar {
               padding: const EdgeInsets.all(16),
               child: HoldToAdd(
                 drops: drops,
-                open: open,
+                rest: open,
                 onPick: (p) {
                   picked.add(p.drop);
                   last = p;

@@ -3165,3 +3165,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Size: arm64 release 30,161,635 bytes, 30,293,035 before. No new package.
 - Gates: full suite 2572 passed, 1 skipped, 2 failed (the two above); fixed, and the Home, Settings, calendar and gesture tests pass after it (329). Analyze no errors or warnings; tokens in sync; arm64 debug and release builds pass. The detectors pass on made-up readings (walking, running, knocks, table, bed).
 - NOT tried on a phone: how hard a shake must be, face down, the buzz, and how smoothly the drops move on a slow phone.
+
+## 2027-01-02 - Home's calendar: the switch is back, and smooth on the phone
+- Branch: perf/lighter-app (not pushed). The owner found Home's calendar janky and without AD | BS. The switch and OK had been left out of the list of months, unlike the approved picture; they are back.
+- Measured on the Redmi Note 13 (profile build, Impeller, 120 Hz, drawing time per frame): opening 15 to 27 ms, now 2 to 5; the arrows 15 to 17, now 3 to 8; the drops of the + 13 to 21, now about 3. One frame of about 30 ms remains as the calendar opens, before anything moves: the picture of the page is taken in it.
+- Cause: the page behind (11 ms by itself) was drawn again for every frame, and a fade needs a layer of its own. `showStillDialog` and a `SnapshotWidget` in the shell hold the page as one picture. The blue pill also lagged behind the month's name, because its ink lay outside what moved.
+- Pitfall: `toImageSync` rounds the size up; draw it at its own size, not fitted to the screen.

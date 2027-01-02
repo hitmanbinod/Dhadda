@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../theme/palette.dart';
@@ -10,12 +9,9 @@ import 'glass_surface.dart';
 /// bottom control (the tab bar, Link to PC's Stop) is the same material:
 /// the theme's bar corners, the nav blur, the nav fill, and the control line. Sizing is the caller's: give [child] a height and padding.
 class FloatingGlassPill extends StatelessWidget {
-  const FloatingGlassPill({super.key, required this.child, this.hold});
+  const FloatingGlassPill({super.key, required this.child});
 
   final Widget child;
-
-  /// As [GlassSurface.hold].
-  final ValueListenable<bool>? hold;
 
   /// Full-width fade behind a floating bottom control. Transparent to taps.
   static Widget scrim(AppColors colors) {
@@ -48,7 +44,6 @@ class FloatingGlassPill extends StatelessWidget {
     // see GlassSurface.
     return GlassSurface(
       radius: radius,
-      hold: hold,
       blur: DesignTokens.navBlur,
       tint: colors.card,
       glassAlpha: DesignTokens.navCapsuleFillAlpha,
