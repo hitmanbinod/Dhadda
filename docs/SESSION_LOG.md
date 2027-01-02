@@ -3108,4 +3108,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Branch: perf/lighter-app (not pushed)
 - Found: the button sent a broadcast that named the service itself. A service receives no broadcasts, and the receiver waiting for it never got one, so Stop has done nothing since it was added. It now starts the service with the stop action, which `onStartCommand` already handled; the receiver is gone.
 - Gates: arm64 debug build passes and is installed in the blue test app on the Redmi Note 13, where it opens and the new Health plus shows. No Dart code changed, so no tests were run.
-- NOT done: the button has not been pressed on the phone. The Bench app was linked to the PC and held the port (8765), so the test app could not start a link. The published app keeps the fault until the next release.
+- Tried on the Redmi Note 13 in the blue test app: Stop ends the link, its server and the notification, with the app open and with it in the background. Not tried with a PC connected at that moment. The published app keeps the fault until the next release.
