@@ -128,6 +128,11 @@ class PayApps extends ChangeNotifier {
   Future<void>? _running;
   bool _again = false;
 
+  /// How things stand, without waking a stopped listener or listing apps.
+  Future<void> refreshStatus() async {
+    if (await _status()) notifyListeners();
+  }
+
   /// Reads how things stand and the list of apps. A call during another one
   /// reads once more after it.
   Future<void> refresh() {

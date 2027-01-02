@@ -132,28 +132,57 @@ Future<String?> createCategory(
   SheetRunner runSheet = _openPlain,
 }) async {
   final choice = await runSheet(
-    () => showFormSheet(
-      context,
-      title: 'New category',
-      namePlaceholder: 'Category name',
-      iconSet: FormIconSet.category,
-      cta: 'Create',
-      showColorPicker: true,
-      existingNames: store.categoriesOf(type).map((c) => c.name),
-    ),
+    () => askCategory(context, store.categoriesOf(type).map((c) => c.name)),
   );
   if (choice == null || choice.name.isEmpty || !context.mounted) return null;
-  final id = await store.addCategory(choice.name.trim(), type: type);
+  final isEmoji = choice.emoji != null;
+  return saveCategory(
+    store,
+    name: choice.name,
+    type: type,
+    icon: isEmoji ? null : choice.iconCodePoint,
+    color: choice.colorValue,
+    emoji: choice.emoji,
+  );
+}
+
+/// The asking half of [createCategory]: the form, and nothing saved.
+Future<FormSheetValue?> askCategory(
+  BuildContext context,
+  Iterable<String> existingNames,
+) => showFormSheet(
+  context,
+  title: 'New category',
+  namePlaceholder: 'Category name',
+  iconSet: FormIconSet.category,
+  cta: 'Create',
+  showColorPicker: true,
+  existingNames: existingNames,
+);
+
+extension PickedEmoji on FormSheetValue {
+  /// The emoji chosen; null when an icon was.
+  String? get emoji =>
+      iconType == kAccountIconTypeEmoji && iconValue.isNotEmpty
+      ? iconValue
+      : null;
+}
+
+/// The saving half of [createCategory]. Null when it could not be saved.
+Future<String?> saveCategory(
+  ExpenseStore store, {
+  required String name,
+  String type = 'expense',
+  int? icon,
+  int? color,
+  String? emoji,
+}) async {
+  final id = await store.addCategory(name.trim(), type: type);
   if (id.isEmpty) return null;
-  final isEmoji =
-      choice.iconType == kAccountIconTypeEmoji && choice.iconValue.isNotEmpty;
-  if (isEmoji) {
-    // Keep the deterministic code point as a fallback, but show the emoji.
-    await store.setCategoryEmoji(id, choice.iconValue);
-  }
-  final icon = isEmoji ? null : choice.iconCodePoint;
-  if (icon != null || choice.colorValue != null) {
-    await store.updateCategory(id, icon: icon, color: choice.colorValue);
+  // Keep the deterministic code point as a fallback, but show the emoji.
+  if (emoji != null) await store.setCategoryEmoji(id, emoji);
+  if (icon != null || color != null) {
+    await store.updateCategory(id, icon: icon, color: color);
   }
   return id;
 }

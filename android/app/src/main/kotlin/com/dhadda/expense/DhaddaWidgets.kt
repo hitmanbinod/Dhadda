@@ -9,8 +9,30 @@ import android.content.Intent
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
+import org.json.JSONObject
 
 const val QUICK_ACTION_EXTRA = "dhadda_quick_action"
+
+/** The "refresh" half of channel "expense/widget": lib/widget_bridge.dart. */
+fun refreshFromDart(context: Context, payload: Any?) {
+    if (payload is Map<*, *>) {
+        context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .edit()
+            .putString("flutter.widget_calendar_snapshot_v1", JSONObject(payload).toString())
+            .apply()
+    }
+    // Week widget keys: computed from the same snapshot the other widgets
+    // read, so its chart and total stay in sync.
+    val week = WidgetSnapshot.load(context)
+    context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+        .edit()
+        .putString("wg_week_total", week.amount(week.weekTotal))
+        .putString("wg_week_values", week.weekValues.joinToString(","))
+        .putString("wg_week_today", week.weekToday.toString())
+        .putString("wg_week_labels", week.weekLabels.joinToString(","))
+        .apply()
+    refreshWidgets(context)
+}
 
 private fun launch(context: Context, action: String?, requestCode: Int): PendingIntent {
     val intent = Intent(context, MainActivity::class.java).apply {

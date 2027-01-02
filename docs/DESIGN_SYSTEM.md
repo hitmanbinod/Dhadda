@@ -108,8 +108,11 @@ screen and in every state. A screen never restyles its own copy.
   `widgets/delete.dart`. A `surface2` card with a trash glyph, "Name deleted"
   and Undo; 5 seconds, swipe sideways or down. `SnackBarInset` keeps it above
   the nav capsule or a pinned button.
+- **Payment notification** (`AskNotification.kt`): amount and who in the title, one line under it, at most two
+  categories and More; the brand's one-colour mark. "Saved to ..." is silent, has Undo and goes after 10 seconds. The
+  sheet behind More (`lib/ask_sheet.dart`) is `FormSheetShell` with the category picker's own tiles (`CategoryTiles`).
 - **Seed category glyphs** (`categoryGlyph` in `widgets/category_icon.dart`):
-  Health pink (`#EE9DB9`) where its old green is stored, Gift gift box, Bonus trophy, Salary the display currency (`SymbolGlyph` text
+  Health a plus in crimson (`#DC143C`) where its old heart and green are stored, Gift gift box, Bonus trophy, Salary the display currency (`SymbolGlyph` text
   where Material has no glyph, e.g. रू and AED). Stored values never change.
 - **Keyboard:** anything that opens over a form and is not typing (viewer,
   gallery, camera) calls `dropKeyboard()` first.

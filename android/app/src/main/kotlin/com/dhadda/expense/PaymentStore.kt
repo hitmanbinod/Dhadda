@@ -186,9 +186,9 @@ object PaymentStore {
         text: String,
         at: Long,
         once: Boolean,
-    ) {
+    ): Boolean {
         // Erased or switched off while this was on its way.
-        if (!agreed(c) || pkg !in chosen(c)) return
+        if (!agreed(c) || pkg !in chosen(c)) return false
         val id = hash("$pkg|$title|$text|$at")
         val all = waiting(c)
         if (all.any {
@@ -199,7 +199,7 @@ object PaymentStore {
                     abs(it.optLong("dateMs") - at) < REPEAT_MS
             }
         ) {
-            return
+            return false
         }
         write(
             c,
@@ -211,6 +211,7 @@ object PaymentStore {
                 .put("text", text.take(MAX_TEXT))
                 .put("dateMs", at),
         )
+        return true
     }
 
     @Synchronized

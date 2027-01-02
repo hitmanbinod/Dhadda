@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dhadda's D for the status bar: Android keeps only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M4,3 L11,3 C16.8,3 20.5,6.8 20.5,12 C20.5,17.2 16.8,21 11,21 L4,21 Z M8.5,7.2 L8.5,16.8 L11,16.8 C14.1,16.8 16,14.9 16,12 C16,9.1 14.1,7.2 11,7.2 Z" />
+</vector>

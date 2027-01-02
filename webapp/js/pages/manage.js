@@ -275,7 +275,7 @@
       var c = ed.record;
       var icon = emoji ? c.icon : (pk.icon === pk.startIcon ? c.icon : pk.icon);
       var old = data.glyphs.categories[c.id] || {};
-      // As pickedCategoryColor in lib/models.dart: the phone draws Health's old green as pink.
+      // As pickedCategoryColor in lib/models.dart: the phone draws Health's old green as crimson.
       var picked = c.id === 'health' && pk.color === 0xFF2E7D32 ? pk.color + 1 : pk.color;
       record = W.copy(c, { name: name, icon: icon, color: picked || c.color });
       var shown = picked || (typeof old.color === 'number' ? old.color : c.color);

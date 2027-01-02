@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.app.ActivityCompat
-import org.json.JSONObject
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.android.FlutterView
@@ -53,9 +52,24 @@ class MainActivity : FlutterFragmentActivity() {
      * path), so the cold start's database open need not wait for
      * path_provider's JNI setup on the UI thread. See lib/app_paths.dart.
      */
-    override fun getDartEntrypointArgs(): List<String> =
-        (super.getDartEntrypointArgs() ?: emptyList()) +
+    override fun getDartEntrypointArgs(): List<String> {
+        val args = (super.getDartEntrypointArgs() ?: emptyList()) +
             "--dhadda-docs=${getDir("flutter", MODE_PRIVATE).path}"
+        // A headless engine is still writing: load the store after it.
+        return if (AskWorker.waitingForHeadless) args + "--dhadda-wait" else args
+    }
+
+    private var engine: FlutterEngine? = null
+
+    private fun leaveAsk() {
+        engine?.let { AskWorker.detachMain(it) }
+        engine = null
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        leaveAsk()
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
 
     override fun onPostResume() {
         super.onPostResume()
@@ -119,6 +133,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        engine = flutterEngine
+        AskWorker.attachMain(this, flutterEngine)
         RendererPolicy.register(this, flutterEngine.dartExecutor.binaryMessenger)
         UpdateBridge(this).register(flutterEngine.dartExecutor.binaryMessenger)
         backup.register(flutterEngine.dartExecutor.binaryMessenger)
@@ -163,27 +179,7 @@ class MainActivity : FlutterFragmentActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "refresh" -> {
-                    val payload = call.arguments
-                    if (payload is Map<*, *>) {
-                        getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
-                            .edit()
-                            .putString(
-                                "flutter.widget_calendar_snapshot_v1",
-                                JSONObject(payload).toString(),
-                            )
-                            .apply()
-                    }
-                    // Week widget keys: computed from the same snapshot the
-                    // other widgets read, so its chart and total stay in sync.
-                    val week = WidgetSnapshot.load(this)
-                    getSharedPreferences("HomeWidgetPreferences", MODE_PRIVATE)
-                        .edit()
-                        .putString("wg_week_total", week.amount(week.weekTotal))
-                        .putString("wg_week_values", week.weekValues.joinToString(","))
-                        .putString("wg_week_today", week.weekToday.toString())
-                        .putString("wg_week_labels", week.weekLabels.joinToString(","))
-                        .apply()
-                    refreshWidgets(this)
+                    refreshFromDart(this, call.arguments)
                     result.success(null)
                 }
                 "takeQuickAction" -> {
@@ -255,26 +251,7 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "expense/sms",
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "ensurePermission" -> sms.ensurePermission(result)
-                "hasPermission" -> sms.hasPermission(result)
-                "openSettings" -> sms.openSettings(result)
-                "readInbox" -> sms.readInbox(
-                    call.argument<Int>("limit") ?: 100,
-                    call.argument<Number>("since")?.toLong(),
-                    result,
-                )
-                "readAt" -> sms.readAt(
-                    call.argument<Number>("date")?.toLong() ?: 0L,
-                    result,
-                )
-                else -> result.notImplemented()
-            }
-        }
+        sms.register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "expense/media",
@@ -316,6 +293,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         payApps?.detach()
+        leaveAsk()
         super.onDestroy()
     }
 
@@ -336,6 +314,7 @@ class MainActivity : FlutterFragmentActivity() {
         ) {
             return
         }
+        if (AskWorker.onPermissions(this, requestCode)) return
         if (requestCode == PERM_CODE || requestCode == PERM_NOTIF_CODE) {
             val ok = grantResults.isNotEmpty() &&
                 grantResults[0] == PackageManager.PERMISSION_GRANTED

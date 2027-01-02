@@ -102,7 +102,9 @@ class Category {
   /// pickers can persist. The stored value is never rewritten.
   ///
   /// The Gift and Bonus seeds store code points that resolve to the Other
-  /// shapes, so those two exact values are drawn as a gift and a trophy.
+  /// shapes, so those two exact values are drawn as a gift and a trophy. The
+  /// Health seed's heart is drawn as a plus; a heart picked by hand is stored
+  /// as another code point and stays a heart.
   IconData get iconData {
     if (id == 'income_gift' && icon == Icons.category.codePoint) {
       return Icons.card_giftcard_outlined;
@@ -110,22 +112,21 @@ class Category {
     if (id == 'income_bonus' && icon == Icons.star.codePoint) {
       return Icons.emoji_events_outlined;
     }
+    if (id == 'health' && icon == Icons.favorite.codePoint) return Icons.add;
     return resolveStoredIcon(icon, fallback: Icons.category_outlined);
   }
 
   /// The colour drawn for it. Health was seeded green until 1.19.0; that stored
-  /// value is drawn pink and never rewritten.
+  /// value is drawn crimson and never rewritten.
   int get shownColor =>
-      id == 'health' && color == _oldHealthGreen ? kHealthPink : color;
+      id == 'health' && color == _oldHealthGreen ? kHealthCrimson : color;
 
   Color get colorValue => Color(shownColor);
 }
 
 const _oldHealthGreen = 0xFF2E7D32;
 
-/// The palette's pink (`category` in design/tokens.json): Shopping has the
-/// deep one.
-const kHealthPink = 0xFFEE9DB9;
+const kHealthCrimson = 0xFFDC143C;
 
 /// What to store when [color] is picked for category [id]. Green picked for
 /// Health is kept one step off the old seed, so that it stays green.
@@ -234,7 +235,7 @@ List<Category> defaultCategories() => [
   ),
       Category(
           id: 'bills',
-          name: 'Bills',
+          name: 'Bills & Utilities',
           icon: Icons.receipt_long.codePoint,
     color: 0xFF00838F,
   ),
@@ -242,10 +243,10 @@ List<Category> defaultCategories() => [
           id: 'health',
           name: 'Health',
           icon: Icons.favorite.codePoint,
-    color: kHealthPink,
+    color: kHealthCrimson,
   ),
       educationDefault(),
-      funDefault(),
+      groceriesDefault(),
       // Other stays last globally as the sync merge expects; the income set
       // sits immediately before it.
       ...defaultIncomeCategories(),
@@ -256,7 +257,8 @@ List<Category> defaultCategories() => [
           color: 0xFF607D8B),
     ];
 
-/// Added in 1.17.0; older installs receive them once, in `ExpenseStore.load`.
+/// Added after the first release; older installs receive it once, in
+/// `ExpenseStore.load`. So is [groceriesDefault].
 Category educationDefault() => Category(
       id: 'education',
       name: 'Education',
@@ -264,6 +266,15 @@ Category educationDefault() => Category(
       color: 0xFF3949AB,
     );
 
+Category groceriesDefault() => Category(
+      id: 'groceries',
+      name: 'Groceries',
+      icon: Icons.shopping_cart.codePoint,
+      color: 0xFF2E7D32,
+    );
+
+/// Seeded in 1.17.0 to 1.19.0, until Groceries took its place. Kept to tell
+/// one that was never touched.
 Category funDefault() => Category(
       id: 'fun',
       name: 'Fun',

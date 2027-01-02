@@ -284,6 +284,9 @@ class SettingsSwitchRow extends StatelessWidget {
   final String title;
   final int titleMaxLines;
   final String? subtitle;
+
+  /// As [SettingsRow.subtitleColor].
+  final Color? subtitleColor;
   final String? note;
   final bool value;
 
@@ -302,6 +305,7 @@ class SettingsSwitchRow extends StatelessWidget {
     required this.onChanged,
     this.iconColor,
     this.subtitle,
+    this.subtitleColor,
     this.note,
     this.inset = Spacing.lg,
   });
@@ -328,6 +332,7 @@ class SettingsSwitchRow extends StatelessWidget {
           title: title,
           titleMaxLines: titleMaxLines,
           subtitle: subtitle,
+          subtitleColor: subtitleColor,
           note: note,
           // The Switch is visual here; the InkWell on the row owns the tap so
           // a hit anywhere on the row changes the value exactly once.

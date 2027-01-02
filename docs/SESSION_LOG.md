@@ -3095,3 +3095,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Branch: perf/lighter-app, pushed at 706e768 with the owner's yes. No release, master unchanged.
 - Result: run 53274676652 passed: web, test (2460 passed, 1 skipped), goldens, apk, fdroid; `draft` skipped. The fdroid job's own check confirms SQLite was compiled with NDK 28.2.13676358 for all three phone types.
 - Not done: signing that file (first at the next release), opening it on a phone, and the comparison with F-Droid's own build (needs the owner's GitLab account).
+
+## 2027-01-02 - Ask right away, Groceries, Bills & Utilities, a plus for Health
+- Branch: perf/lighter-app (not pushed). The notification was built as the owner approved it from five pictures; the category changes are the owner's request of the same day.
+- Done: a notification after each payment (bank SMS and switched-on payment apps) with one-tap categories, More, Undo; off by default. Groceries in the place of Fun, Bills is Bills & Utilities, Health is a crimson plus (replaces the pink of earlier today, which was never released). Details in PROJECT_CONTEXT.
+- Review fixes: pressing the same answer twice kept the entry out of Undo's reach; whoever uses only payment apps is no longer asked for SMS permission.
+- Gates: full suite 2502 passed, 1 skipped; `sms_sbl_test.dart` run again after its last edit; analyze no errors or warnings; tokens in sync; arm64 debug build passes.
+- NOT tried on a phone (it refused the connection): the notification with the app closed, the hand-over when the app opens meanwhile, SMS arriving, the sheet over other apps with PIN and fingerprint, the buttons on a locked phone, Autostart and battery rules on HyperOS. Do this before any release.
+- F-Droid (from another session): the first submission (merge request 52264, October 2026) was closed because F-Droid's form was not used, and its builds never ran because GitLab had not verified the account; docs/FDROID_SUBMIT.md now covers both (484f006).

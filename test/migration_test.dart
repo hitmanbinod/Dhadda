@@ -45,7 +45,7 @@ DomainData _expectedFrom(Snapshot snap) {
   );
 }
 
-/// Mirrors the store's upgrades: Fuel, then Food's new name, Education and Fun
+/// Mirrors the store's upgrades: Fuel, then the new names, Education and Groceries
 /// (each inserted before Other),
 /// so expectations match migrated state for pre-fuel fixtures.
 Snapshot _withFuelUpgrade(Snapshot snap) {
@@ -59,19 +59,23 @@ Snapshot _withFuelUpgrade(Snapshot snap) {
       cats.insert(at, fuel);
     }
   }
-  final food = cats.indexWhere((c) => c.id == 'food' && c.name == 'Food');
-  if (food >= 0) {
-    final c = cats[food];
-    cats[food] = Category(
+  for (final (id, from, to) in const [
+    ('food', 'Food', 'Food & Drinks'),
+    ('bills', 'Bills', 'Bills & Utilities'),
+  ]) {
+    final at = cats.indexWhere((c) => c.id == id && c.name == from);
+    if (at < 0) continue;
+    final c = cats[at];
+    cats[at] = Category(
       id: c.id,
-      name: 'Food & Drinks',
+      name: to,
       icon: c.icon,
       color: c.color,
       budget: c.budget,
       type: c.type,
     );
   }
-  for (final seed in [educationDefault(), funDefault()]) {
+  for (final seed in [educationDefault(), groceriesDefault()]) {
     if (cats.isEmpty || cats.any((c) => c.name == seed.name)) continue;
     final at = cats.indexWhere((c) => c.id == 'other');
     cats.insert(at < 0 ? cats.length : at, seed);

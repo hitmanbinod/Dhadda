@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import org.json.JSONObject
 
 /**
  * Keeps the notifications of the payment apps the owner switched on until
@@ -24,6 +25,7 @@ class PaymentListener : NotificationListenerService() {
         var onChange: (() -> Unit)? = null
 
         private val main = Handler(Looper.getMainLooper())
+        private const val ASK_WITHIN_MS = 6 * 3600 * 1000L
         private val number = Regex("""\d+""")
 
         @Volatile
@@ -131,16 +133,23 @@ class PaymentListener : NotificationListenerService() {
         // a line. No digit, no amount.
         val lines = n.extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty()
             .mapNotNull { line -> line?.toString()?.takeIf { s -> s.any { it.isDigit() } } }
-        fun add(heading: String, said: String, line: Int? = null) = PaymentStore.add(
-            this,
-            sbn.packageName,
-            name,
-            heading,
-            said,
+        fun add(heading: String, said: String, line: Int? = null) {
             // Lines posted together still need an id each.
-            sbn.postTime + (line ?: 0),
-            once = line == null,
-        )
+            val at = sbn.postTime + (line ?: 0)
+            val new = PaymentStore.add(
+                this,
+                sbn.packageName,
+                name,
+                heading,
+                said,
+                at,
+                once = line == null,
+            )
+            // "Ask right away", but not about what was met again hours later.
+            if (new && AskWorker.on(this) && System.currentTimeMillis() - at < ASK_WITHIN_MS) {
+                AskWorker.submit(this, JSONObject().put("do", "arrived").put("date", at))
+            }
+        }
         fun numbers(s: String) = number.findAll(s).map { it.value }.toList()
         val own = numbers(text).ifEmpty { numbers(title) }
         // Nothing to add when a line has the same numbers. This also skips text

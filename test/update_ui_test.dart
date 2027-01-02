@@ -303,6 +303,9 @@ void main() {
     updates = useUpdates(platform);
     await open();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    // Below the fold, under the text above it.
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);

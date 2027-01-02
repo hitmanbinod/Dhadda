@@ -27,6 +27,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Optional expense import: user taps "Import from SMS", nothing auto-read. -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- "Ask right away" only: to be told that an SMS arrived. The receiver
+         is disabled while that switch is off. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- Privacy: Dhadda financial data is plaintext JSON. Do NOT let
          Android Auto Backup upload it (or the PIN hash) to Drive.
          The intentional backup mechanism is the in-app Export/Import
@@ -61,6 +64,32 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- "Ask right away": only the system may send it, and it is off until
+             the owner switches it on (AskWorker.setOn). -->
+        <receiver
+            android:name=".SmsReceiver"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+        <!-- The buttons of a payment's notification that need no screen. -->
+        <receiver
+            android:name=".AskReceiver"
+            android:exported="false" />
+        <!-- "What was this for?" over whatever is on screen. -->
+        <activity
+            android:name=".AskActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.ask"
+            android:theme="@style/AskTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -25,6 +25,7 @@ import 'data/tracked_map.dart';
 import 'data/drift_domain_store.dart';
 import 'data/prefs_domain_store.dart';
 import 'data/test_env.dart';
+import 'sync/ask_alerts.dart';
 import 'sync/pay_apps.dart';
 import 'sync/auto_backup.dart';
 import 'sync/capture_sort.dart' show CaptureRecord, mergeCaptures;
@@ -824,24 +825,27 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  /// Once per install, for data from before 1.17.0: Food becomes Food & Drinks
-  /// if it still has its first name, and Education and Fun join the list
+  /// Once per install, for older data: Food and Bills get their longer names if
+  /// they still have their first, and Education and Groceries join the list
   /// unless one of that name is there. Icons, colours, budgets and entries stay
   /// as they are, and a category deleted later does not come back.
   Future<void> _ensureDefaultCategories(SharedPreferences p) async {
-    if (p.getInt(_kDefaultCats) == 1) return;
+    final done = p.getInt(_kDefaultCats) ?? 0;
+    if (done >= 2) return;
     final before = _snapshotDomain();
     final prevUpdated = updatedAt;
     final next = [...categories];
     final changed = <String>[];
-    final food = next.indexWhere(
-      (c) => c.id == 'food' && c.name.trim() == 'Food',
-    );
-    if (food >= 0) {
-      final c = next[food];
-      next[food] = Category(
+    bool named(String name) =>
+        next.any((c) => c.name.trim().toLowerCase() == name.toLowerCase());
+    // Only a name nobody changed.
+    void rename(String id, String from, String to) {
+      final i = next.indexWhere((c) => c.id == id && c.name.trim() == from);
+      if (i < 0 || named(to)) return;
+      final c = next[i];
+      next[i] = Category(
         id: c.id,
-        name: 'Food & Drinks',
+        name: to,
         icon: c.icon,
         color: c.color,
         budget: c.budget,
@@ -849,24 +853,41 @@ class ExpenseStore extends ChangeNotifier {
       );
       changed.add(c.id);
     }
+
+    // False when it was deleted here, or there is one like it.
+    bool add(Category seed, {int? at}) {
+      if (_tombs.containsKey(_mkey(SyncType.cat, seed.id)) ||
+          next.any((c) => c.id == seed.id) ||
+          named(seed.name)) {
+        return false;
+      }
+      final other = next.indexWhere((c) => c.id == 'other');
+      next.insert(at ?? (other < 0 ? next.length : other), seed);
+      changed.add(seed.id);
+      return true;
+    }
+
+    if (done < 1) rename('food', 'Food', 'Food & Drinks');
+    rename('bills', 'Bills', 'Bills & Utilities');
+    var funGone = false;
     if (next.isNotEmpty) {
-      for (final seed in [educationDefault(), funDefault()]) {
-        final name = seed.name.toLowerCase();
-        if (_tombs.containsKey(_mkey(SyncType.cat, seed.id)) ||
-            next.any(
-              (c) => c.id == seed.id || c.name.trim().toLowerCase() == name,
-            )) {
-          continue;
-        }
-        final other = next.indexWhere((c) => c.id == 'other');
-        next.insert(other < 0 ? next.length : other, seed);
-        changed.add(seed.id);
+      if (done < 1) add(educationDefault());
+      // Groceries takes the place of Fun. A Fun that was used or changed stays,
+      // with Groceries behind it.
+      final fun = next.indexWhere((c) => c.id == 'fun');
+      if (add(groceriesDefault(), at: fun < 0 ? null : fun + 1) &&
+          fun >= 0 &&
+          _untouchedFun(next[fun])) {
+        next.removeAt(fun);
+        funGone = true;
       }
     }
     if (changed.isNotEmpty) {
       categories = next;
       _touch();
       final saved = await _persistDomain(before, prevUpdated, (d) async {
+        // First, as in deleteCategory.
+        if (funGone) await d.saveTombstone(_makeTomb(SyncType.cat, 'fun'));
         await d.saveCategories(categories);
         for (final id in changed) {
           final rm = _bumpRev(SyncType.cat, id);
@@ -875,7 +896,21 @@ class ExpenseStore extends ChangeNotifier {
       });
       if (!saved) return;
     }
-    await p.setInt(_kDefaultCats, 1);
+    await p.setInt(_kDefaultCats, 2);
+  }
+
+  /// The Fun of 1.17.0 as it came, and nothing filed under it.
+  bool _untouchedFun(Category c) {
+    final seed = funDefault();
+    return c.name == seed.name &&
+        c.icon == seed.icon &&
+        c.color == seed.color &&
+        c.budget == 0 &&
+        !_ledgers.any((l) => (l.budgets[c.id] ?? 0) > 0) &&
+        !categoryEmoji.containsKey(c.id) &&
+        !transactions.any((t) => t.categoryId == c.id) &&
+        !bills.any((b) => b.categoryId == c.id) &&
+        !categoryRules.any((r) => r.categoryId == c.id);
   }
 
   static String _mkey(String type, String id) => '$type/$id';
@@ -2467,6 +2502,8 @@ class ExpenseStore extends ChangeNotifier {
     // First, so nothing is saved while the data goes. Its files stay.
     await autoBackup.forget();
     await payApps.clear();
+    // Not waited for: off and gone, whenever the phone answers.
+    unawaited(askAlerts.clear());
     await p.clear();
     _lastPayment = {};
     // Receipts are app-private files, not part of any database.

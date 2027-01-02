@@ -217,9 +217,13 @@ Future<CaptureSorter> openCaptures(
 }
 
 /// The app payments the phone keeps. Those that are no payment at all, one-time
-/// codes and those already decided are dropped on the way.
-Future<List<AppNotice>> waitingNotices(ExpenseStore store) async {
-  await payApps.refresh();
+/// codes and those already decided are dropped on the way. [quick] only reads
+/// how things stand: no wait for a stopped listener, no list of apps.
+Future<List<AppNotice>> waitingNotices(
+  ExpenseStore store, {
+  bool quick = false,
+}) async {
+  await (quick ? payApps.refreshStatus() : payApps.refresh());
   if (!payApps.on) return const [];
   final status = {for (final r in store.captures) r.id: r.status};
   final keep = <AppNotice>[];

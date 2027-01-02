@@ -30,24 +30,24 @@ final _given = <(String, bool, _Want)>[
   (
     'QR Payment to SUNRISE TRADERS - garlic',
     _out,
-    _ready('Sunrise Traders', 'garlic', 'food'),
+    _ready('Sunrise Traders', 'garlic', 'groceries'),
   ),
   (
     'QR Payment to Sunrise Meat Shop - chicken',
     _out,
-    _ready('Sunrise Meat Shop', 'chicken', 'food'),
+    _ready('Sunrise Meat Shop', 'chicken', 'groceries'),
   ),
   (
     'QR Payment to HILL DAIRY AND BAKERY - milk',
     _out,
-    _ready('Hill Dairy and Bakery', 'milk', 'food'),
+    _ready('Hill Dairy and Bakery', 'milk', 'groceries'),
   ),
   (
     'QR Payment to Concession - popcorn',
     _out,
     _ready('Concession', 'popcorn', 'food'),
   ),
-  ('Fund Trf to HARI THAPA-movie', _out, _ready('Hari Thapa', 'movie', 'fun')),
+  ('Fund Trf to HARI THAPA-movie', _out, _ready('Hari Thapa', 'movie', 'other')),
   (
     'Fund Trf frm HARI THAPA-masu anda chiya',
     _in,
@@ -112,12 +112,12 @@ final _further = <(String, bool, _Want)>[
   (
     'QR Payment to BIG MART - BANESHWOR - milk bread',
     _out,
-    _ready('Big Mart - Baneshwor', 'milk bread', 'food'),
+    _ready('Big Mart - Baneshwor', 'milk bread', 'groceries'),
   ),
   (
     'QR Payment to SAI-KRIPA KIRANA - chamal',
     _out,
-    _ready('Sai-Kripa Kirana', 'chamal', 'food'),
+    _ready('Sai-Kripa Kirana', 'chamal', 'groceries'),
   ),
   (
     'QR Payment to EVEREST PHARMACY - ',
@@ -140,13 +140,13 @@ final _further = <(String, bool, _Want)>[
     _out,
     _ready('Hari Thapa', '2/3 share of dinner', 'food'),
   ),
-  ('Fund Trf to HARI THAPA-दूध', _out, _ready('Hari Thapa', 'दूध', 'food')),
+  ('Fund Trf to HARI THAPA-दूध', _out, _ready('Hari Thapa', 'दूध', 'groceries')),
   ('Fund Trf to HARI THAPA-', _out, _ready('Hari Thapa', '', 'other')),
   ('Fund Trf to HARI THAPA', _out, _ready('Hari Thapa', '', 'other')),
   (
     'Fund Trf to SAI-KRIPA SUPPLIERS-rice',
     _out,
-    _ready('Sai-Kripa Suppliers', 'rice', 'food'),
+    _ready('Sai-Kripa Suppliers', 'rice', 'groceries'),
   ),
   (
     'Fund Trf frm SITA K. RAI - rent',

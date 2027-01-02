@@ -3,6 +3,7 @@
 import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/screens/tracking_screen.dart';
 import 'package:expense/store.dart';
+import 'package:expense/sync/ask_alerts.dart';
 import 'package:expense/sync/link_sync.dart';
 import 'package:expense/sync/pay_apps.dart';
 import 'package:expense/theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ask_support.dart';
 import 'looks_support.dart' show loadAppFonts;
 import 'pay_apps_support.dart';
 
@@ -41,6 +43,8 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(ch, null);
     messenger.setMockMethodCallHandler(payChannel, null);
+    FakeAsk.remove();
+    askAlerts.reset();
   });
 
   Future<ExpenseStore> pump(
@@ -445,4 +449,66 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('Ask right away', () {
+    Finder ask = find.byKey(const Key('tracking-ask'));
+
+    testWidgets('no row without the channel', (tester) async {
+      await pump(tester);
+      expect(ask, findsNothing);
+    });
+
+    testWidgets('off until the explanation is accepted', (tester) async {
+      final phone = FakeAsk();
+      await pump(tester);
+      expect(
+        inRow('tracking-ask', 'A notification after each payment'),
+        findsOneWidget,
+      );
+      await tap(tester, 'tracking-ask');
+      expect(find.text('Ask right away?'), findsOneWidget);
+      await tap(tester, 'ask-consent-not-now');
+      expect(phone.on, isFalse);
+      expect(phone.calls, isNot(contains('permit')));
+
+      await tap(tester, 'tracking-ask');
+      await tap(tester, 'ask-consent-continue');
+      expect(phone.calls, contains('permit'));
+      expect(phone.on, isTrue);
+
+      await tap(tester, 'tracking-ask');
+      expect(phone.on, isFalse);
+      expect(phone.calls, contains('cancelAll'));
+    });
+
+    testWidgets('stays off without notification permission', (tester) async {
+      final phone = FakeAsk()..grantNotify = false;
+      await pump(tester);
+      await tap(tester, 'tracking-ask');
+      await tap(tester, 'ask-consent-continue');
+      expect(phone.on, isFalse);
+      expect(find.text('Notification permission needed.'), findsOneWidget);
+    });
+
+    testWidgets('stays off with neither SMS nor an app', (tester) async {
+      final phone = FakeAsk()..grantSms = false;
+      await pump(tester);
+      await tap(tester, 'tracking-ask');
+      await tap(tester, 'ask-consent-continue');
+      expect(phone.on, isFalse);
+      expect(find.textContaining('SMS permission needed'), findsOneWidget);
+    });
+
+    testWidgets('permission taken away later is said, and Keep it working '
+        'has no notification access to offer', (tester) async {
+      FakeAsk(on: true, notify: false);
+      payApps.reset();
+      FakePhone(agreed: false, allowed: false);
+      await pump(tester);
+      expect(inRow('tracking-ask', 'Needs permission'), findsOneWidget);
+      await tap(tester, 'tracking-keep');
+      expect(find.byKey(const Key('keep-access')), findsNothing);
+      expect(find.byKey(const Key('keep-autostart')), findsOneWidget);
+    });
+  });
 }

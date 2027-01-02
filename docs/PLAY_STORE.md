@@ -24,6 +24,15 @@ An app that is not the phone's SMS app may read SMS for budgeting only under an 
 **If Google refuses:** ship the Play version without `READ_SMS`, and keep it in the GitHub and
 F-Droid versions. This needs a separate build variant. Not started.
 
+## SMS as it arrives (`RECEIVE_SMS`)
+
+Only for "Ask right away" (Settings > Automatic tracking, off by default): a notification after
+each payment. It falls under the same declaration and exception as `READ_SMS`; name both in the
+form and show the switch, its explanation and the notification in the video. The receiver
+(`SmsReceiver`) is disabled in the manifest and enabled only while the switch is on. It passes on
+no text: it waits for the message to reach the inbox, then reads it there as a scan does.
+A build without `READ_SMS` must drop `RECEIVE_SMS` and the receiver too.
+
 ## Updates in the app
 
 Google Play does not let an app update itself from anywhere else. The updater and its

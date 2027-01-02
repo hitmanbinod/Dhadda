@@ -2,6 +2,7 @@ package com.dhadda.expense
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -11,6 +12,7 @@ import android.provider.Settings
 import android.provider.Telephony
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import java.util.concurrent.Executors
@@ -20,8 +22,29 @@ import java.util.concurrent.Executors
  * Opt-in only: nothing is read until the user taps "Import from SMS".
  * Permission denial or provider errors answer with an error, never an empty list.
  */
-class SmsBridge(private val activity: Activity) :
+class SmsBridge(private val context: Context) :
     PluginRegistry.RequestPermissionsResultListener {
+
+    /** Null in the headless engine, which only reads. */
+    private val activity get() = context as? Activity
+
+    /** Channel "expense/sms"; the Dart side is lib/sync/sms.dart. */
+    fun register(messenger: BinaryMessenger) {
+        MethodChannel(messenger, "expense/sms").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "ensurePermission" -> ensurePermission(result)
+                "hasPermission" -> hasPermission(result)
+                "openSettings" -> openSettings(result)
+                "readInbox" -> readInbox(
+                    call.argument<Int>("limit") ?: 100,
+                    call.argument<Number>("since")?.toLong(),
+                    result,
+                )
+                "readAt" -> readAt(call.argument<Number>("date")?.toLong() ?: 0L, result)
+                else -> result.notImplemented()
+            }
+        }
+    }
 
     companion object {
         const val REQUEST_CODE = 0x5E55
@@ -36,13 +59,14 @@ class SmsBridge(private val activity: Activity) :
     private val pending = mutableListOf<MethodChannel.Result>()
 
     private fun granted() = ContextCompat.checkSelfPermission(
-        activity,
+        context,
         Manifest.permission.READ_SMS,
     ) == PackageManager.PERMISSION_GRANTED
 
     fun hasPermission(result: MethodChannel.Result) = result.success(granted())
 
     fun openSettings(result: MethodChannel.Result) {
+        val activity = activity ?: return result.success(null)
         try {
             activity.startActivity(
                 Intent(
@@ -61,6 +85,7 @@ class SmsBridge(private val activity: Activity) :
             result.success(true)
             return
         }
+        val activity = activity ?: return result.success(false)
         pending.add(result)
         if (pending.size > 1) return
         ActivityCompat.requestPermissions(
@@ -133,7 +158,7 @@ class SmsBridge(private val activity: Activity) :
             throw SecurityException("sms permission denied")
         }
         val out = mutableListOf<Map<String, Any?>>()
-        val cursor = activity.contentResolver.query(
+        val cursor = context.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             arrayOf(
                 Telephony.Sms._ID,

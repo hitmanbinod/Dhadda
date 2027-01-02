@@ -8,7 +8,6 @@ import 'theme/app_icons.dart';
 
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, SystemUiOverlayStyle;
-import 'package:local_auth/local_auth.dart';
 import 'package:provider/provider.dart';
 
 import 'app_paths.dart';
@@ -43,9 +42,12 @@ import 'receipts.dart';
 import 'scroll_capture.dart';
 import 'security.dart';
 import 'store.dart';
+import 'sync/ask_alerts.dart';
+import 'sync/ask_worker.dart';
 import 'sync/auto_backup.dart';
 import 'sync/lan_host.dart';
 import 'sync/link_sync.dart';
+import 'sync/payment_ask.dart';
 import 'sync/reminders.dart';
 import 'sync/sms_scan.dart';
 import 'theme/app_theme.dart';
@@ -68,6 +70,10 @@ import 'widgets/profile_avatar.dart';
 import 'startup_timing.dart';
 import 'widget_bridge.dart';
 
+// The entry points of the other engines: exported so that they are built in.
+export 'ask_sheet.dart' show askSheetMain;
+export 'sync/ask_worker.dart' show askWorkerMain;
+
 void main([List<String> args = const []]) {
   startupBegin();
   // MainActivity hands over the documents folder (see app_paths.dart).
@@ -81,6 +87,16 @@ void main([List<String> args = const []]) {
   // Android long screenshots drive Flutter's scrollable through a MethodChannel.
   scrollCapture.install();
   miuiLongScreenshot.install();
+  // A headless engine is still saving a payment (AskWorker.kt): nothing may
+  // read what it writes until it is gone.
+  if (args.contains('--dhadda-wait')) {
+    askAlerts.idle().whenComplete(_runApp);
+  } else {
+    _runApp();
+  }
+}
+
+void _runApp() {
   runApp(
     NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -438,6 +454,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     final store = context.read<ExpenseStore>();
     if (!store.loaded || store.databaseProblem.isNotEmpty) return;
     _smsBootDone = true;
+    handleAskJobs(store);
+    askAlerts.cancelSaved();
     _autoSms(store);
   }
 
@@ -511,6 +529,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       _link.syncNow();
       final store = context.read<ExpenseStore>();
       Reminders.refresh(store);
+      // Before captures run: opening the app drops what their Undo needs.
+      askAlerts.cancelSaved();
       _autoSms(store);
       if (_locked) {
         _updatesDue = true;
@@ -521,6 +541,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         state == AppLifecycleState.paused) {
       if (state == AppLifecycleState.hidden) {
         autoBackup.save(context.read<ExpenseStore>());
+        cancelDecidedAsks(context.read<ExpenseStore>());
       }
       // Re-lock when the app leaves the foreground. Without this, the
       // lock only guarded process death: background -> recents -> return
@@ -575,25 +596,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   }
 
   Future<void> _tryBiometric() async {
-    try {
-      final ok = await LocalAuthentication().authenticate(
-        localizedReason: 'Unlock Expense',
-        biometricOnly: true,
-      );
-      // Biometric success proves the user: reset PIN-failure delays too.
-      if (ok && mounted) {
-        final v = _vault;
-        if (v != null) await PinThrottle(v.prefs).recordSuccess();
-        if (mounted) {
-          setState(() => _locked = false);
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _applyQuickAction(),
-          );
-        }
-      }
-    } catch (_) {
-      // No biometrics enrolled - the PIN pad stays.
-    }
+    final v = _vault;
+    if (v == null || !await unlockWithBiometrics(v) || !mounted) return;
+    setState(() => _locked = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyQuickAction());
   }
 
   void _go(int i) {
@@ -1081,17 +1087,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (store.loaded || _locked) releaseFirstFrame();
     final vault = _vault;
     if (_locked && vault != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Dhadda - Locked')),
-        body: LockScreen(
-          vault: vault,
-          onUnlock: () {
-            setState(() => _locked = false);
-            WidgetsBinding.instance.addPostFrameCallback(
-              (_) => _applyQuickAction(),
-            );
-          },
-        ),
+      return LockedScreen(
+        vault: vault,
+        onUnlock: () {
+          setState(() => _locked = false);
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _applyQuickAction(),
+          );
+        },
       );
     }
 

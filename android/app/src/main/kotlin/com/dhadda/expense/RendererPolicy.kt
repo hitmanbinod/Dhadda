@@ -77,8 +77,28 @@ object RendererPolicy {
             else -> 0
         }
 
+    // Flutter's arguments are fixed by the first engine of the process, which
+    // may not be MainActivity's: the renderer that one got, else null.
+    private var first: String? = null
+    private var launched = false
+
+    /** The arguments for an engine that is not MainActivity's. */
+    fun args(context: Context): Array<String> {
+        if (!launched && first == null) {
+            first = prefs(context).getString(KEY_RENDERER, "impeller") ?: "impeller"
+        }
+        return if ((first ?: active) == "skia") arrayOf("--enable-impeller=false") else emptyArray()
+    }
+
     /** Call before super.onCreate so the Flutter fragment sees the extra. */
     fun applyTo(context: Context, intent: Intent) {
+        // This process already runs a renderer: report it, and count no launch.
+        first?.let {
+            active = it
+            if (it == "skia") intent.putExtra(EXTRA_IMPELLER, false)
+            return
+        }
+        launched = true
         // A launcher-supplied value (benchmarks) wins over the saved choice.
         if (intent.hasExtra(EXTRA_IMPELLER)) {
             active = if (intent.getBooleanExtra(EXTRA_IMPELLER, true)) "impeller" else "skia"

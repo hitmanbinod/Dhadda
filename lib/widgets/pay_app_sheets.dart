@@ -364,22 +364,24 @@ class _KeepSheetState extends State<_KeepSheet>
         children: [
           SettingsCard(
             children: [
-              SettingsRow(
-                key: const Key('keep-access'),
-                icon: AppIcons.reminder,
-                title: 'Notification access',
-                titleMaxLines: 2,
-                subtitle: stopped
-                    ? 'Stopped. Turn it off and on again'
-                    : payApps.allowed
-                    ? 'Allowed'
-                    : 'Off',
-                subtitleColor: stopped ? colors.expense : null,
-                trailing: payApps.allowed && !stopped
-                    ? done
-                    : const SettingsValue('Open'),
-                onTap: payApps.openAccess,
-              ),
+              // With "Ask right away" alone, there may be no access to give.
+              if (payApps.agreed)
+                SettingsRow(
+                  key: const Key('keep-access'),
+                  icon: AppIcons.reminder,
+                  title: 'Notification access',
+                  titleMaxLines: 2,
+                  subtitle: stopped
+                      ? 'Stopped. Turn it off and on again'
+                      : payApps.allowed
+                      ? 'Allowed'
+                      : 'Off',
+                  subtitleColor: stopped ? colors.expense : null,
+                  trailing: payApps.allowed && !stopped
+                      ? done
+                      : const SettingsValue('Open'),
+                  onTap: payApps.openAccess,
+                ),
               if (payApps.autostart != 'none')
                 SettingsRow(
                   key: const Key('keep-autostart'),

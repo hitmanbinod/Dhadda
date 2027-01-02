@@ -163,8 +163,8 @@ void main() {
     });
     final a = ExpenseStore();
     await a.load();
-    // With the two that joined in 1.17.0 (default_categories_test).
-    expect(a.categories.map((c) => c.id), ['food', 'fuel', 'education', 'fun']);
+    // With the two that joined later (default_categories_test).
+    expect(a.categories.map((c) => c.id), ['food', 'fuel', 'education', 'groceries']);
     expect(a.categories[1].name, 'Fuel');
     final b = ExpenseStore();
     await b.load();

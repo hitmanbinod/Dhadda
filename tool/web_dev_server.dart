@@ -37,7 +37,7 @@ const _cFuel = 0xFF795548;
 const _cRent = 0xFF6A1B9A;
 const _cShopping = 0xFFC2185B;
 const _cBills = 0xFF00838F;
-const _cHealth = 0xFFEE9DB9;
+const _cHealth = 0xFFDC143C;
 const _cOther = 0xFF607D8B;
 const _cCoffee = 0xFF8D6E63;
 const _cGym = 0xFFD84315;
@@ -66,8 +66,8 @@ const _cats = <_Cat>[
   _Cat('fuel', 'Fuel', 'expense', _cFuel, 0xe394), // local_gas_station
   _Cat('rent', 'Rent', 'expense', _cRent, 0xe318), // home
   _Cat('shopping', 'Shopping', 'expense', _cShopping, 0xe59c), // shopping_cart
-  _Cat('bills', 'Bills', 'expense', _cBills, 0xe50d), // receipt_long
-  _Cat('health', 'Health', 'expense', _cHealth, 0xe396), // local_hospital
+  _Cat('bills', 'Bills & Utilities', 'expense', _cBills, 0xe50d), // receipt_long
+  _Cat('health', 'Health', 'expense', _cHealth, 0xe047), // add
   _Cat('coffee', 'Coffee', 'expense', _cCoffee, 0xe148, emoji: '☕'),
   _Cat('gym', 'Gym', 'expense', _cGym, 0xe148, emoji: '\u{1F4AA}'),
   _Cat('other', 'Other', 'expense', _cOther, 0xe148), // category

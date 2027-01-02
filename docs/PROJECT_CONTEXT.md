@@ -661,6 +661,26 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **Tests:** a widget test that scans or erases must mock the channel (`noPayApps()` in
   `test/pay_apps_support.dart`), or it waits for an answer that never comes.
 
+### Ask right away (2027-01, unreleased)
+
+- **Switch** on Automatic tracking, off by default, phone only. `AskWorker.setOn` also enables `SmsReceiver`.
+  PennyWise's notification was the model for the idea; no code of it is used (AGPL).
+- **One writer:** `ExpenseStore` lives in memory and writes whole lists, so only one engine may have it loaded.
+  `AskWorker.kt` takes JSON jobs (channel `expense/ask`) and gives them to the open app's engine, else starts one
+  headless engine (`askWorkerMain`), which stops 15 seconds after its last job. If the app opens meanwhile, it gets
+  `--dhadda-wait` and `main` waits for `idle` before it reads anything. Never load a store in another engine.
+- **Jobs** (`lib/sync/payment_ask.dart`): arrived, answer, newCategory, moved, skip, undo, describe. Each finds its
+  payment again by record key and date, so running one twice does nothing more.
+- **SMS:** `SmsReceiver` passes on no text. It waits for the message in the inbox, whose date is the payment's identity,
+  and sends that date. **Apps:** `PaymentListener` sends the time of a notice it has kept.
+- **What is saved unasked:** only what Auto would add on opening. The rest is saved when answered. No notification for a
+  duplicate, an unclear message, a pair or an unknown direction: those wait in Check payments.
+- **More** opens `AskActivity`: a see-through activity with an engine of its own (`lib/ask_sheet.dart`) and no store. It
+  asks for the PIN first when the lock is on. Android 12 lets no receiver open a screen, so it opens from the
+  notification directly.
+- **Private:** the public version of the notification only says that there was a payment; every button needs an unlocked
+  phone; hidden amounts stay hidden.
+
 ### Updates in the app (2026-12, 1.14.0)
 
 - **Which copies:** only APKs whose manifest asks for `REQUEST_INSTALL_PACKAGES`: a signed release APK, or
@@ -908,11 +928,14 @@ pulsing placeholder; timings are `motion.load*`. History and Insights take an
 - **Several cards can be pinned.** Full screen (`QrCardViewerScreen`) a swipe shows the next card, in the page's order
   (`qrCardsInOrder`: pinned, then newest). The Show QR shortcut and a group's Show my QR show the pinned ones, first
   card first; from the QR cards page it is all cards, starting with the one opened.
-- **Default categories:** Food & Drinks, Travel, Fuel, Rent, Shopping, Bills, Health, Education, Fun, Other. An older
-  install gets the new name (only if still "Food") and the two new ones once (`expense_default_categories_v2`).
+- **Default categories:** Food & Drinks, Travel, Fuel, Rent, Shopping, Bills & Utilities, Health, Education, Groceries,
+  Other. An older install gets the longer names (only if still "Food" / "Bills"), Education and Groceries once
+  (`expense_default_categories_v2`, now 2). Groceries replaces a Fun nobody used or changed (`_untouchedFun`: no entry,
+  bill, rule, budget, emoji); any other Fun stays beside it. Without Fun, a guessed movie or game goes to Other.
   Restoring an older backup keeps that backup's own list.
-- **Health is pink** (`kHealthPink`). The old seed green stays stored and is drawn pink (`Category.shownColor`): draw with
-  `colorValue` or `shownColor`, never `color`. Green picked by hand is stored one step off (`pickedCategoryColor`).
+- **Health is a crimson plus** (`kHealthCrimson`). The old seed's green and heart stay stored and are drawn crimson
+  (`Category.shownColor`) and as a plus (`Category.iconData`): draw with `colorValue` or `shownColor`, never `color`.
+  Green picked by hand is stored one step off (`pickedCategoryColor`); the picker's heart is another code point.
 
 ### Android scrolling screenshots
 

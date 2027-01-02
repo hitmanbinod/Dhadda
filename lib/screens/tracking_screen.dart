@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../store.dart';
+import '../sync/ask_alerts.dart';
 import '../sync/pay_apps.dart';
 import '../sync/sms.dart';
 import '../sync/sms_scan.dart';
@@ -9,6 +10,7 @@ import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import '../widgets/app_snack_bar.dart';
 import '../widgets/page_top_bar.dart';
 import '../widgets/pay_app_sheets.dart';
 import '../widgets/settings_row.dart';
@@ -52,6 +54,7 @@ class _TrackingScreenState extends State<TrackingScreen>
 
   Future<void> _check() async {
     _checkAccess();
+    askAlerts.refresh();
     final allowed = await SmsReader.hasPermission();
     if (mounted) setState(() => _smsAllowed = allowed);
   }
@@ -70,6 +73,35 @@ class _TrackingScreenState extends State<TrackingScreen>
         payApps.lockable &&
         route.isCurrent) {
       await showAccessBlockedSheet(context);
+    }
+  }
+
+  /// "Ask right away" needs notifications, and SMS or an app to hear from.
+  Future<void> _setAsk(bool on) async {
+    if (!on) return askAlerts.setOn(false);
+    if (!await confirmAskRightAway(context) || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    var allowed = await SmsReader.hasPermission();
+    if (!allowed && !payApps.reading) {
+      if (!mounted) return;
+      // It says itself when it is refused.
+      if (!await askForSms(context)) return;
+      allowed = true;
+    }
+    await askAlerts.permit();
+    if (mounted) setState(() => _smsAllowed = allowed);
+    if (!askAlerts.notify) {
+      AppSnackBar.action(
+        messenger,
+        'Notification permission needed.',
+        icon: AppIcons.reminder,
+        actionLabel: 'Open settings',
+        onAction: askAlerts.openSettings,
+      );
+    } else if (!payApps.reading && !(allowed && askAlerts.sms)) {
+      showSmsPermissionNeeded(messenger);
+    } else {
+      await askAlerts.setOn(true);
     }
   }
 
@@ -107,7 +139,7 @@ class _TrackingScreenState extends State<TrackingScreen>
             Expanded(
               child: SettingsSwitchTheme(
                 child: ListenableBuilder(
-                  listenable: payApps,
+                  listenable: Listenable.merge([payApps, askAlerts]),
                   builder: (context, _) => ListView(
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(
@@ -139,6 +171,14 @@ class _TrackingScreenState extends State<TrackingScreen>
     final left = payApps.autostart == 'off' || payApps.autostart == 'unknown'
         ? 1
         : 0;
+    final ask = askAlerts.on;
+    // On, but what it needs was taken away since.
+    final askBlocked =
+        ask &&
+        (!askAlerts.notify ||
+            !apps && (!askAlerts.sms || _smsAllowed == false));
+    // Without notification access there is only Autostart to show.
+    final keep = on || ask && payApps.autostart != 'none';
     final names = [
       for (final a in payApps.apps)
         if (a.chosen) a.label,
@@ -171,7 +211,20 @@ class _TrackingScreenState extends State<TrackingScreen>
                 : const SettingsChevron(),
             onTap: () => _scan(store),
           ),
-          if (on)
+          if (askAlerts.available)
+            SettingsSwitchRow(
+              switchKey: const Key('tracking-ask'),
+              icon: AppIcons.reminder,
+              title: 'Ask right away',
+              titleMaxLines: 2,
+              subtitle: askBlocked
+                  ? 'Needs permission'
+                  : 'A notification after each payment',
+              subtitleColor: askBlocked ? colors.expense : null,
+              value: ask,
+              onChanged: _setAsk,
+            ),
+          if (keep)
             SettingsRow(
               key: const Key('tracking-keep'),
               icon: AppIcons.sync,

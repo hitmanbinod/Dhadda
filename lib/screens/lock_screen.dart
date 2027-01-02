@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
 
 import '../security.dart';
 import '../theme/app_icons.dart';
@@ -7,6 +8,36 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import '../widgets/pin_pad.dart';
+
+/// Fingerprint or face instead of typing the PIN. False leaves the PIN pad:
+/// refused, cancelled or none enrolled.
+Future<bool> unlockWithBiometrics(PinVault vault) async {
+  try {
+    final ok = await LocalAuthentication().authenticate(
+      localizedReason: 'Unlock Expense',
+      biometricOnly: true,
+    );
+    // Biometric success proves the user: reset PIN-failure delays too.
+    if (ok) await PinThrottle(vault.prefs).recordSuccess();
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// The whole page while locked, here and over another app.
+class LockedScreen extends StatelessWidget {
+  const LockedScreen({super.key, required this.vault, required this.onUnlock});
+
+  final PinVault vault;
+  final VoidCallback onUnlock;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Dhadda - Locked')),
+    body: LockScreen(vault: vault, onUnlock: onUnlock),
+  );
+}
 
 /// 4-digit PIN gate. Auto-verifies the moment the 4th digit lands -
 /// no Unlock button to hunt for. Failed attempts progressively delay the
@@ -43,6 +74,8 @@ class _LockScreenState extends State<LockScreen> {
     setState(() => _checking = true);
     // Let the 4th dot paint before verifying.
     await Future<void>.delayed(const Duration(milliseconds: 150));
+    // The payment sheet's engine may have counted failures since this one read.
+    await widget.vault.prefs.reload();
     final t = widget.throttle ?? PinThrottle(widget.vault.prefs);
     final wait = t.delayRemaining();
     if (!mounted) return;

@@ -71,6 +71,44 @@ Future<void> askForNotices(BuildContext context) async {
   }
 }
 
+/// "Ask right away", before it goes on.
+Future<bool> confirmAskRightAway(BuildContext context) => _explain(
+  context,
+  const _ConsentSheet(
+    title: 'Ask right away?',
+    subtitle:
+        'Dhadda can send a notification after each payment, so you can sort '
+        'it in one tap.',
+    points: _askPoints,
+    key: 'ask-consent',
+  ),
+);
+
+const _askPoints = [
+  (
+    AppIcons.reminder,
+    'What it does',
+    'Reads a bank SMS, or a switched-on app’s notification, as it arrives and '
+        'asks what it was for. With Auto on, clear ones are added by '
+        'themselves',
+  ),
+  (
+    AppIcons.shield,
+    'Stays on this phone',
+    'Nothing is sent anywhere',
+  ),
+  (
+    AppIcons.lock,
+    'Hidden on a locked phone',
+    'It only says there was a new payment',
+  ),
+  (
+    AppIcons.tune,
+    'Your choice',
+    'Dhadda works without it. Turn it off here any time',
+  ),
+];
+
 Future<bool> _explain(BuildContext context, Widget sheet) async =>
     await showModalBottomSheet<bool>(
       context: context,

@@ -10,7 +10,14 @@ Releases + F-Droid only.
 - Fixed: a QR code that filled the box on the scan page was not read until the phone moved. The box is in the middle of
   the screen now, and all of it is read.
 - The QR scanner looks again sooner after a picture without a code: 0.1 seconds instead of 0.3.
-- Health is pink now instead of green, on the phone and the computer page. A colour you chose yourself stays.
+- "Ask right away" (Settings > Automatic tracking, off at first): a notification after each payment from a bank SMS or a
+  payment app you switched on. Tap a category to save it, or More to choose another, make a new one, or say it was moved
+  money or not an expense. "Saved" has an Undo for 10 seconds. With Auto on, clear payments are added and only shown. A
+  locked phone shows no amount, and the buttons ask you to unlock.
+- Groceries is a category of its own, in the place of Fun. If you used Fun or changed it, it stays and Groceries is added.
+- Bills is now called Bills & Utilities, unless you renamed it. Your entries, icons, colours and budgets stay.
+- Health is a crimson plus instead of a green heart, on the phone and the computer page. An icon or colour you chose
+  yourself stays.
 - Fixed: a utility payment through eSewa could be filed under Health. One eSewa payment set the category of all later ones.
   Payment apps (eSewa, Khalti, PayPal and others) no longer count as the shop. Entries already saved stay as they are.
 - The app file no longer carries a list of libraries that only Google can read. Releases get an extra file for F-Droid.

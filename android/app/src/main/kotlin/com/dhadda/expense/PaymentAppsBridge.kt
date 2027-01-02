@@ -58,7 +58,7 @@ object PaymentApps {
 }
 
 /** Channel "expense/payapps"; the Dart side is lib/sync/pay_apps.dart. */
-class PaymentAppsBridge(private val activity: Activity, private val channel: MethodChannel) :
+class PaymentAppsBridge(private val context: Context, private val channel: MethodChannel) :
     MethodChannel.MethodCallHandler {
 
     private companion object {
@@ -71,7 +71,8 @@ class PaymentAppsBridge(private val activity: Activity, private val channel: Met
 
     fun attach() {
         channel.setMethodCallHandler(this)
-        PaymentListener.onChange = changed
+        // The screens are told; the headless engine has none.
+        if (context is Activity) PaymentListener.onChange = changed
     }
 
     fun detach() {
@@ -80,7 +81,7 @@ class PaymentAppsBridge(private val activity: Activity, private val channel: Met
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        val app = activity.applicationContext
+        val app = context.applicationContext
         when (call.method) {
             "status" -> answer(result) { status(app) }
             "agree" -> answer(result) { PaymentStore.agree(app); null }
@@ -203,7 +204,7 @@ class PaymentAppsBridge(private val activity: Activity, private val channel: Met
     private fun reconnect(result: MethodChannel.Result) {
         if (!PaymentListener.connected) {
             try {
-                NotificationListenerService.requestRebind(PaymentListener.component(activity))
+                NotificationListenerService.requestRebind(PaymentListener.component(context))
             } catch (_: Exception) {
             }
         }
@@ -219,15 +220,14 @@ class PaymentAppsBridge(private val activity: Activity, private val channel: Met
     }
 
     private fun open(intent: Intent): Boolean = try {
-        activity.startActivity(intent)
-        true
+        (context as? Activity)?.startActivity(intent) != null
     } catch (_: Exception) {
         false
     }
 
     private fun openAccess(): Boolean {
         if (Build.VERSION.SDK_INT >= 30) {
-            val own = PaymentListener.component(activity).flattenToString()
+            val own = PaymentListener.component(context).flattenToString()
             val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                 .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, own)
             if (open(detail)) return true
@@ -238,7 +238,7 @@ class PaymentAppsBridge(private val activity: Activity, private val channel: Met
     private fun openAppInfo() = open(
         Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", activity.packageName, null),
+            Uri.fromParts("package", context.packageName, null),
         ),
     )
 

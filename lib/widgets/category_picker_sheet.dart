@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
 import '../theme/icon_tokens.dart';
@@ -60,6 +61,50 @@ class _CategoryPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    return FormSheetShell(
+      title: 'Choose category',
+      footer: null,
+      children: [
+        CategoryTiles(
+          categories: store.categoriesOf(type),
+          selectedId: selectedId,
+          disabled: disabled,
+          onPick: (id) => Navigator.of(context).pop(id),
+          onNew: () => _new(context),
+        ),
+        if (caption != null) ...[
+          const SizedBox(height: Spacing.md),
+          Text(
+            caption!,
+            style: AppType.caption.copyWith(color: colors.textSecondary),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The sheet's tiles: [categories] in the columns of [ChoiceGrid], then "New".
+/// It knows no store.
+class CategoryTiles extends StatelessWidget {
+  const CategoryTiles({
+    super.key,
+    required this.categories,
+    required this.onPick,
+    required this.onNew,
+    this.selectedId,
+    this.disabled = const {},
+  });
+
+  final List<Category> categories;
+  final ValueChanged<String> onPick;
+  final VoidCallback onNew;
+  final String? selectedId;
+  final Set<String> disabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     Widget tile({
       required Key key,
       required String label,
@@ -78,83 +123,70 @@ class _CategoryPicker extends StatelessWidget {
       content: face,
     );
 
-    return FormSheetShell(
-      title: 'Choose category',
-      footer: null,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) {
-            final columns = ChoiceGrid.columnsFor(context, box.maxWidth);
-            final width = (box.maxWidth - Spacing.sm * (columns - 1)) / columns;
-            Widget slot(Widget child) => SizedBox(
-              width: width,
-              height: DesignTokens.formChoiceTileHeight,
-              child: child,
-            );
-            return Wrap(
-              spacing: Spacing.sm,
-              runSpacing: Spacing.sm,
-              children: [
-                for (final c in store.categoriesOf(type))
-                  slot(() {
-                    final off = disabled.contains(c.id);
-                    final item = categoryChoiceItem(c);
-                    final selected = c.id == selectedId;
-                    final child = tile(
-                      key: ValueKey('category-${c.id}'),
-                      label: c.name,
-                      icon: item.icon,
-                      selected: selected,
-                      onTap: off ? null : () => Navigator.of(context).pop(c.id),
-                      face: ChoiceFace(item: item, selected: selected),
-                    );
-                    return off
-                        ? Semantics(
-                            enabled: false,
-                            child: Opacity(opacity: 0.4, child: child),
-                          )
-                        : child;
-                  }()),
-                slot(
-                  tile(
-                    key: const Key('add-new-category'),
-                    label: 'New',
-                    icon: AppIcons.add,
-                    selected: false,
-                    onTap: () => _new(context),
-                    face: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AppIcon(
-                          AppIcons.add,
-                          size: AppIconSize.row,
-                          color: colors.accent,
-                        ),
-                        const SizedBox(height: Spacing.xs),
-                        Text(
-                          'New',
-                          style: AppType.caption.copyWith(
-                            fontSize: DesignTokens.formChoiceLabelSize,
-                            fontWeight: FontWeight.w600,
-                            color: colors.accent,
-                          ),
-                        ),
-                      ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = ChoiceGrid.columnsFor(context, box.maxWidth);
+        final width = (box.maxWidth - Spacing.sm * (columns - 1)) / columns;
+        Widget slot(Widget child) => SizedBox(
+          width: width,
+          height: DesignTokens.formChoiceTileHeight,
+          child: child,
+        );
+        return Wrap(
+          spacing: Spacing.sm,
+          runSpacing: Spacing.sm,
+          children: [
+            for (final c in categories)
+              slot(() {
+                final off = disabled.contains(c.id);
+                final item = categoryChoiceItem(c);
+                final selected = c.id == selectedId;
+                final child = tile(
+                  key: ValueKey('category-${c.id}'),
+                  label: c.name,
+                  icon: item.icon,
+                  selected: selected,
+                  onTap: off ? null : () => onPick(c.id),
+                  face: ChoiceFace(item: item, selected: selected),
+                );
+                return off
+                    ? Semantics(
+                        enabled: false,
+                        child: Opacity(opacity: 0.4, child: child),
+                      )
+                    : child;
+              }()),
+            slot(
+              tile(
+                key: const Key('add-new-category'),
+                label: 'New',
+                icon: AppIcons.add,
+                selected: false,
+                onTap: onNew,
+                face: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AppIcon(
+                      AppIcons.add,
+                      size: AppIconSize.row,
+                      color: colors.accent,
                     ),
-                  ),
+                    const SizedBox(height: Spacing.xs),
+                    Text(
+                      'New',
+                      style: AppType.caption.copyWith(
+                        fontSize: DesignTokens.formChoiceLabelSize,
+                        fontWeight: FontWeight.w600,
+                        color: colors.accent,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            );
-          },
-        ),
-        if (caption != null) ...[
-          const SizedBox(height: Spacing.md),
-          Text(
-            caption!,
-            style: AppType.caption.copyWith(color: colors.textSecondary),
-          ),
-        ],
-      ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

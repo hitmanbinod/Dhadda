@@ -60,6 +60,25 @@ class CategoryGuesser {
     }
   }
 
+  /// What payments like this one got before, most first. [guess] picks one
+  /// only with a clear lead; these are for offering.
+  List<String> ranked({
+    required String merchant,
+    required String note,
+    required bool income,
+  }) {
+    final type = income ? 'income' : 'expense';
+    final total = <String, double>{};
+    void add(Map<String, _Uses>? uses) => uses?.forEach(
+      (id, u) => total[id] = (total[id] ?? 0) + u.weight,
+    );
+    add(_byMerchant['$type|${_words(merchant).join(' ')}']);
+    for (final word in {..._telling(note), ..._telling(merchant)}) {
+      add(_byWord['$type|$word']);
+    }
+    return total.keys.toList()..sort((a, b) => total[b]!.compareTo(total[a]!));
+  }
+
   /// The category with a clear lead, else null.
   static String? _leader(Map<String, _Uses>? uses, {required int least}) {
     if (uses == null) return null;
@@ -172,7 +191,7 @@ class CategoryGuesser {
         return null;
       }
 
-      // Education and Fun came in 1.17.0: whoever had already made one of
+      // These came after the first release: whoever had already made one of
       // their own ("Entertainment") keeps getting theirs.
       if (_later.contains(next)) {
         final own = named();
@@ -189,7 +208,7 @@ class CategoryGuesser {
   }
 }
 
-const _later = {'education', 'fun'};
+const _later = {'education', 'fun', 'groceries'};
 
 class _Uses {
   int count = 0;
@@ -209,6 +228,9 @@ String _padded(String text) => ' ${_words(text).join(' ')} ';
 Iterable<String> _telling(String text) => _words(text).where(
   (w) => w.length > 1 && !_stopWords.contains(w) && !_digit.hasMatch(w),
 );
+
+/// Whether [name] only says which service carried the money.
+bool isGoBetween(String name) => _goBetweens.contains(_words(name).join(' '));
 
 /// Who the money went through, not who was paid: a pharmacy bill paid with
 /// eSewa says nothing about the next eSewa payment.
@@ -241,7 +263,7 @@ const _ideas = <String, _Idea>{
     parent: null,
   ),
   'groceries': (
-    id: '',
+    id: 'groceries',
     names: ['groceries', 'grocery', 'kirana'],
     parent: 'food',
   ),
@@ -251,7 +273,11 @@ const _ideas = <String, _Idea>{
     parent: null,
   ),
   'fuel': (id: 'fuel', names: ['fuel', 'petrol'], parent: 'travel'),
-  'bills': (id: 'bills', names: ['bills', 'utilities'], parent: null),
+  'bills': (
+    id: 'bills',
+    names: ['bills & utilities', 'bills', 'utilities'],
+    parent: null,
+  ),
   'education': (
     id: 'education',
     names: ['education', 'school', 'study', 'studies', 'fees'],
@@ -331,7 +357,7 @@ final _expenseIdeas = <_List>[
   _list(
     'bills',
     'nea,bijuli,electricity,pani,water,khanepani,worldlink,vianet,internet,'
-        'wifi,ncell,ntc,recharge,topup,top up,utility,bill,bills,insurance,'
+        'wifi,ncell,ntc,recharge,topup,top up,utility,utilities,bill,bills,insurance,'
         'बिजुली,पानी,रिचार्ज',
   ),
   _list(
