@@ -109,7 +109,7 @@ screen and in every state. A screen never restyles its own copy.
   and Undo; 5 seconds, swipe sideways or down. `SnackBarInset` keeps it above
   the nav capsule or a pinned button.
 - **Payment notification** (`AskNotification.kt`): amount and who in the title, one line under it, at most two
-  categories and More; the brand's one-colour mark. "Saved to ..." is silent, has Undo and goes after 10 seconds. The
+  categories and More; the brand's one-colour mark. "Saved to ..." is silent, has Undo and goes after 30 seconds. The
   sheet behind More (`lib/ask_sheet.dart`) is `FormSheetShell` with the category picker's own tiles (`CategoryTiles`).
 - **Seed category glyphs** (`categoryGlyph` in `widgets/category_icon.dart`):
   Health a plus in crimson (`#DC143C`) where its old heart and green are stored, Gift gift box, Bonus trophy, Salary the display currency (`SymbolGlyph` text

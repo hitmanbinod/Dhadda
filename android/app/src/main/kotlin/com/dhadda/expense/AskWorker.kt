@@ -35,7 +35,9 @@ object AskWorker {
     private const val QUEUE_MS = 60_000L
 
     /** Kept after the last job, so that Undo is instant. */
-    private const val LINGER_MS = 15_000L
+    // Longer than "Saved" shows its Undo (payment_ask.dart), which needs what this
+    // engine remembers once another payment has come in.
+    private const val LINGER_MS = 35_000L
 
     private class Job(val json: String, val done: ((Any?) -> Unit)?) {
         val at = SystemClock.elapsedRealtime()

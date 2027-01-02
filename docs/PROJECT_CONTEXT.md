@@ -667,7 +667,7 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   PennyWise's notification was the model for the idea; no code of it is used (AGPL).
 - **One writer:** `ExpenseStore` lives in memory and writes whole lists, so only one engine may have it loaded.
   `AskWorker.kt` takes JSON jobs (channel `expense/ask`) and gives them to the open app's engine, else starts one
-  headless engine (`askWorkerMain`), which stops 15 seconds after its last job. If the app opens meanwhile, it gets
+  headless engine (`askWorkerMain`), which stops 35 seconds (longer than Undo's 30) after its last job. If the app opens meanwhile, it gets
   `--dhadda-wait` and `main` waits for `idle` before it reads anything. Never load a store in another engine.
 - **Jobs** (`lib/sync/payment_ask.dart`): arrived, answer, newCategory, moved, skip, undo, describe. Each finds its
   payment again by record key and date, so running one twice does nothing more.

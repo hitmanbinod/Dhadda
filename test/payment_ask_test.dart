@@ -1,6 +1,7 @@
 // The jobs behind "Ask right away". Every channel is mocked and every message
 // is made up.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:expense/models.dart';
 import 'package:expense/store.dart';
@@ -187,7 +188,16 @@ void main() {
       expect(saved['title'], 'Saved to Shopping');
       expect(saved['text'], 'रू 400 · Hari Thapa');
       expect(saved['silent'], isTrue);
-      expect(saved['timeoutMs'], 10000);
+      expect(saved['timeoutMs'], 30000);
+      // The phone's side remembers the payment for longer than that.
+      final worker = File(
+        'android/app/src/main/kotlin/com/dhadda/expense/AskWorker.kt',
+      ).readAsStringSync();
+      final linger = RegExp(r'LINGER_MS = ([\d_]+)L').firstMatch(worker)![1]!;
+      expect(
+        int.parse(linger.replaceAll('_', '')),
+        greaterThan(saved['timeoutMs']! as int),
+      );
       expect(FakeAsk.labels(saved), ['Undo']);
 
       final undo = FakeAsk.job(saved, 'Undo');

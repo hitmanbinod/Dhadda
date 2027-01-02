@@ -20,7 +20,7 @@ import 'sms_scan.dart';
 const _day = 24 * 60 * 60 * 1000;
 
 /// How long "Saved to …" and its Undo stay.
-const _savedMs = 10000;
+const _savedMs = 30000;
 
 typedef _Job = Map<String, dynamic>;
 
