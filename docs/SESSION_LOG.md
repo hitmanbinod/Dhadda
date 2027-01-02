@@ -3137,4 +3137,4 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Found: the "Ask right away" card promised that a locked phone shows no amount. Android shows it unless the phone hides notification content on the lock screen. The card, the changelog and PROJECT_CONTEXT say so now.
 - "Ask right away" on the Redmi Note 13 (blue test app, a made-up payment through adb): locked and with its process killed, the question came in about 4 seconds; its buttons ask to unlock. Not seen: how the lock screen draws it. Not tried: a real bank SMS, the PIN on the phone (the widget test passes), swiped away from recents.
 - Gates: full suite in two halves, 2504 passed, 1 skipped (one half stuck at its start and was run again); analyze no errors or warnings; tokens in sync; arm64 debug build passes.
-- After publishing: fill the release's commit into `fdroid/com.dhadda.expense.yml` (docs/FDROID_SUBMIT.md, step 2).
+- Released: pushed to master, GitHub run 53289728949 passed, v1.20.0 published 2027-01-02 11:35 UTC on f815a60, the first release with a file for F-Droid. Its commit is in `fdroid/com.dhadda.expense.yml`. Not compared with F-Droid's own build yet.

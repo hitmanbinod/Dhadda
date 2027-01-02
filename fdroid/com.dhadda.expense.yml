@@ -20,7 +20,7 @@ Repo: https://github.com/hitmanbinod/Dhadda.git
 Builds:
   - versionName: 1.20.0
     versionCode: 26
-    commit: 0000000000000000000000000000000000000000
+    commit: f815a60aebb78cbae0505cced7360564bff35c5c
     sudo:
       - mkdir -p /home/runner/work/Dhadda
       - chown -R vagrant /home/runner
