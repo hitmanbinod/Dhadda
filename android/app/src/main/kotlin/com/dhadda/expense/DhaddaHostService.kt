@@ -4,10 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
@@ -16,7 +13,6 @@ import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodChannel
 
 /**
@@ -40,12 +36,6 @@ class DhaddaHostService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val stopReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            requestDartStop()
-            stopSelf()
-        }
-    }
     private val idleCheck = object : Runnable {
         override fun run() {
             if (System.currentTimeMillis() - lastConnected > IDLE_MS) {
@@ -60,12 +50,6 @@ class DhaddaHostService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        ContextCompat.registerReceiver(
-            this,
-            stopReceiver,
-            IntentFilter(ACTION_STOP),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
         try {
             startForeground(NOTIFICATION_ID, notification())
         } catch (e: Exception) {
@@ -132,7 +116,9 @@ class DhaddaHostService : Service() {
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
-        val stop = PendingIntent.getBroadcast(this, 0, intent, flags)
+        // To the service itself (onStartCommand): a broadcast naming a service
+        // reaches nobody.
+        val stop = PendingIntent.getService(this, 0, intent, flags)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Dhadda is linked to your PC")
@@ -162,7 +148,6 @@ class DhaddaHostService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(idleCheck)
-        try { unregisterReceiver(stopReceiver) } catch (_: Exception) {}
         try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Exception) {}
         try { if (wifiLock?.isHeld == true) wifiLock?.release() } catch (_: Exception) {}
         stopForeground(STOP_FOREGROUND_REMOVE)

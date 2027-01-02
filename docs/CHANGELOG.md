@@ -10,6 +10,7 @@ Releases + F-Droid only.
 - Fixed: a QR code that filled the box on the scan page was not read until the phone moved. The box is in the middle of
   the screen now, and all of it is read.
 - The QR scanner looks again sooner after a picture without a code: 0.1 seconds instead of 0.3.
+- Fixed: Stop on the "Dhadda is linked to your PC" notification did nothing. It ends the link now.
 - "Ask right away" (Settings > Automatic tracking, off at first): a notification after each payment from a bank SMS or a
   payment app you switched on. Tap a category to save it, or More to choose another, make a new one, or say it was moved
   money or not an expense. "Saved" has an Undo for 10 seconds. With Auto on, clear payments are added and only shown. A

@@ -3103,3 +3103,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Gates: full suite 2502 passed, 1 skipped; `sms_sbl_test.dart` run again after its last edit; analyze no errors or warnings; tokens in sync; arm64 debug build passes.
 - NOT tried on a phone (it refused the connection): the notification with the app closed, the hand-over when the app opens meanwhile, SMS arriving, the sheet over other apps with PIN and fingerprint, the buttons on a locked phone, Autostart and battery rules on HyperOS. Do this before any release.
 - F-Droid (from another session): the first submission (merge request 52264, October 2026) was closed because F-Droid's form was not used, and its builds never ran because GitLab had not verified the account; docs/FDROID_SUBMIT.md now covers both (484f006).
+
+## 2027-01-02 - Stop on the Link to PC notification
+- Branch: perf/lighter-app (not pushed)
+- Found: the button sent a broadcast that named the service itself. A service receives no broadcasts, and the receiver waiting for it never got one, so Stop has done nothing since it was added. It now starts the service with the stop action, which `onStartCommand` already handled; the receiver is gone.
+- Gates: arm64 debug build passes and is installed in the blue test app on the Redmi Note 13, where it opens and the new Health plus shows. No Dart code changed, so no tests were run.
+- NOT done: the button has not been pressed on the phone. The Bench app was linked to the PC and held the port (8765), so the test app could not start a link. The published app keeps the fault until the next release.
