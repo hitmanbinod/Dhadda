@@ -11,15 +11,13 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
+import 'add_row.dart';
 import 'app_card.dart';
 import 'app_filter_chip.dart';
-import 'app_icon.dart';
 import 'delete.dart';
 import 'form/form.dart';
-import 'form/tap_to_type.dart';
 import 'group_widgets.dart';
 import 'profile_avatar.dart';
-import 'tonal_pill_button.dart';
 
 /// The person in [members] who already has [name], whatever its capitals.
 GroupMember? groupMemberNamed(Iterable<GroupMember> members, String name) {
@@ -155,7 +153,7 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
         ],
         AppCard.rows(
           children: [
-            _nameRow(colors),
+            _nameRow(),
             for (final member in widget.members.reversed)
               if (member.id != kYouMemberId) _row(member, colors),
             for (final member in widget.members)
@@ -166,104 +164,22 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
     );
   }
 
-  Widget _nameRow(AppColors colors) {
-    final style = AppType.value.copyWith(
-      fontWeight: FontWeight.w400,
-      color: colors.textPrimary,
-    );
-    return TapToType(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: GroupRow.minHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.cardInset,
-            vertical: GroupRow.targetInset,
-          ),
-          child: Row(
-            children: [
-              AppIconTile(
-                style: AppIconTiles.person,
-                tint: colors.accent,
-                alwaysFilled: true,
-                child: AppIcon(
-                  AppIcons.personAdd,
-                  size: AppIconSize.tile,
-                  color: colors.accent,
-                ),
-              ),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      key: const Key('group-member-input'),
-                      controller: _input,
-                      focusNode: _focus,
-                      autofocus: widget.autofocus,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) {
-                        if (_problem != null) setState(() => _problem = null);
-                      },
-                      // Keeps the keyboard up for the next name.
-                      onEditingComplete: () {},
-                      onSubmitted: (_) => commit(),
-                      // Two people below the box stay in view while typing.
-                      scrollPadding: const EdgeInsets.only(
-                        top: Spacing.xl,
-                        bottom: GroupRow.minHeight * 2,
-                      ),
-                      cursorColor: colors.accent,
-                      style: style,
-                      decoration: InputDecoration(
-                        hintText: 'Add a name',
-                        hintStyle: style.copyWith(color: colors.textSecondary),
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        isDense: true,
-                        // A 48dp target for TalkBack. The row is that tall
-                        // anyway; with a message below, it is taller.
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: _problem == null ? 13 : 0,
-                        ),
-                      ),
-                    ),
-                    if (_problem != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _problem!,
-                          style: AppType.label.copyWith(color: colors.expense),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Spacing.sm),
-              Builder(
-                builder: (context) => TonalPillButton(
-                  key: const Key('group-member-add'),
-                  label: 'Add',
-                  compact: true,
-                  onPressed: () {
-                    if (hasTyped) {
-                      commit();
-                    } else {
-                      TapToType.open(context);
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _nameRow() => AddRow(
+    icon: AppIcons.personAdd,
+    tile: AppIconTiles.person,
+    hint: 'Add a name',
+    controller: _input,
+    focusNode: _focus,
+    autofocus: widget.autofocus,
+    capitalization: TextCapitalization.words,
+    fieldKey: const Key('group-member-input'),
+    addKey: const Key('group-member-add'),
+    problem: _problem,
+    onChanged: (_) {
+      if (_problem != null) setState(() => _problem = null);
+    },
+    onAdd: commit,
+  );
 
   Widget _row(GroupMember member, AppColors colors) {
     final you = member.id == kYouMemberId;
@@ -291,17 +207,10 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
 
   /// A person on a bill: their part, then the cross that takes them off it.
   Widget _billRow(GroupMember member, bool you, AppColors colors) {
-    // The cross stands in its 48dp target; it ends on the card's inset.
-    const spare = (Sizes.minTap - DesignTokens.formRowIcon) / 2;
     return GroupRow(
       key: Key('group-person-${member.id}'),
       mergeSemantics: you,
-      inset: const EdgeInsets.fromLTRB(
-        Spacing.cardInset,
-        GroupRow.targetInset,
-        Spacing.cardInset - spare,
-        GroupRow.targetInset,
-      ),
+      inset: RemoveRowButton.inset,
       leading: ProfileAvatar(
         name: member.name,
         size: DesignTokens.lentAvatar,
@@ -319,13 +228,10 @@ class GroupPeopleCardState extends State<GroupPeopleCard> {
           if (you)
             const SizedBox(width: Sizes.minTap)
           else
-            IconButton(
+            RemoveRowButton(
               key: Key('group-person-remove-${member.name}'),
-              tooltip: 'Remove ${member.name}',
-              iconSize: DesignTokens.formRowIcon,
-              color: colors.textSecondary,
+              name: member.name,
               onPressed: () => widget.onRemove!(member),
-              icon: const Icon(AppIcons.close),
             ),
         ],
       ),

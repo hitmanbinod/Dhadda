@@ -496,17 +496,14 @@ class _GoalMoveSheetState extends State<_GoalMoveSheet> {
             textCapitalization: TextCapitalization.sentences,
           ),
           const SizedBox(height: Spacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-            child: MoneyLabel(
-              _tooMuch
-                  ? 'Only ${moneyOrHidden(_saved, widget.store.hideBalance)} '
-                        'is saved.'
-                  : 'Set aside, not spent: budgets and Spent stay the same.',
-              key: const Key('goal-move-caption'),
-              style: AppType.caption.copyWith(
-                color: _tooMuch ? colors.expense : colors.textSecondary,
-              ),
+          MoneyLabel(
+            _tooMuch
+                ? 'Only ${moneyOrHidden(_saved, widget.store.hideBalance)} '
+                      'is saved.'
+                : 'Set aside, not spent: budgets and Spent stay the same.',
+            key: const Key('goal-move-caption'),
+            style: AppType.caption.copyWith(
+              color: _tooMuch ? colors.expense : colors.textSecondary,
             ),
           ),
         ],

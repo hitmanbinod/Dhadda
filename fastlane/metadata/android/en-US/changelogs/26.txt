@@ -6,3 +6,4 @@ Ask right away, and Groceries.
 - The QR scanner reads codes sooner, and its torch button works.
 - Payments through eSewa no longer land in Health by mistake.
 - Stop on the Link to PC notification works.
+- Allowed senders and My accounts are easier to use.

@@ -678,8 +678,9 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
 - **More** opens `AskActivity`: a see-through activity with an engine of its own (`lib/ask_sheet.dart`) and no store. It
   asks for the PIN first when the lock is on. Android 12 lets no receiver open a screen, so it opens from the
   notification directly.
-- **Private:** the public version of the notification only says that there was a payment; every button needs an unlocked
-  phone; hidden amounts stay hidden.
+- **Private:** the notification is `VISIBILITY_PRIVATE` with a public version that only says there was a payment. Android
+  shows that one only where the phone is set to hide notification content on the lock screen; else the amount shows there,
+  so never promise that it is hidden. Every button needs an unlocked phone; hidden amounts stay hidden.
 
 ### Updates in the app (2026-12, 1.14.0)
 

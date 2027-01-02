@@ -247,8 +247,12 @@ class _TrackingScreenState extends State<TrackingScreen>
             icon: AppIcons.wallet,
             title: 'My accounts',
             titleMaxLines: 2,
-            subtitle: 'Moves between these aren’t spending',
-            trailing: SettingsValue('${store.ownAccounts.length}'),
+            subtitle: 'Your own wallets and banks',
+            trailing: SettingsValue(
+              store.ownAccounts.isEmpty
+                  ? 'None'
+                  : '${store.ownAccounts.length}',
+            ),
             onTap: () => showMyAccountsSheet(context),
           ),
         ],
@@ -279,10 +283,14 @@ class _TrackingScreenState extends State<TrackingScreen>
           ),
           SettingsRow(
             key: const Key('settings-sms-senders'),
-            icon: AppIcons.block,
+            icon: AppIcons.filter,
             title: 'Allowed senders',
             titleMaxLines: 2,
-            trailing: SettingsValue('${store.smsSenders.length}'),
+            trailing: SettingsValue(
+              store.smsSenders.isEmpty
+                  ? 'All banks'
+                  : '${store.smsSenders.length}',
+            ),
             onTap: () => showSmsSendersSheet(context),
           ),
         ],

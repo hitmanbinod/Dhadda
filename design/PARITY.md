@@ -114,6 +114,7 @@ Status: **done** (web has it), **web pending** (planned or not yet built),
 | Short lists as bottom sheets; snackbar radius | web pending | Presentation only: the web keeps its own menus and toast |
 | Imported e-wallet texts filed under E-wallet (was Cash) | phone only | SMS import is on the phone |
 | Bank SMS (1.11.0): review sheet, My accounts, the "to check" counts, "Check payments" (was "Scan messages") | phone only | Messages are on the phone, and what was done with them is not sent to the computer. Entries it adds sync like any other |
+| Allowed senders and My accounts as one card with Add and a cross, a lone Done across the sheet, one sheet title size (1.20.0) | phone only | The lists are about the phone's SMS. The web has no bottom sheets, and its Add and Edit account are one dialog already |
 | Automatic tracking page (1.18.0): SMS import, payment app notifications, "Spent or received?", a category picked from a row's icon | phone only | Messages and notifications are on the phone. Entries added sync like any other |
 | Import statement (1.13.0): eSewa `.xls`, bank CSV, Dhadda's CSV | phone only | Uses the phone's records of what was already added, which are not sent to the computer. Entries it adds sync like any other |
 | "Ask right away": a notification after each payment, and its "What was this for?" sheet | phone only | The messages and notifications are on the phone. Entries added sync like any other (2027-01-02) |

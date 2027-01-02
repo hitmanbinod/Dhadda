@@ -14,10 +14,7 @@ import '../theme/tokens.g.dart';
 import '../theme/typography.dart';
 import 'account_icon.dart';
 import 'app_icon.dart';
-import 'emoji_picker.dart';
 import 'form/form_sheet.dart';
-import 'picker_pager.dart';
-import 'segmented_tabs.dart';
 import 'delete.dart';
 
 /// Bottom-sheet account switcher opened from the account icon on Home.
@@ -126,19 +123,9 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _handle(colors),
-            const SizedBox(height: Spacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-              child: Text(
-                widget.onPick != null ? 'Account' : 'Accounts',
-                style: AppType.title.copyWith(
-                  fontSize: DesignTokens.accountSheetTitleSize,
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(height: Spacing.sm),
+            const SizedBox(height: Spacing.xs),
+            FormSheetTitle(widget.onPick != null ? 'Account' : 'Accounts'),
+            const SizedBox(height: Spacing.xs),
             if (widget.onPick == null) _allRow(colors),
             for (final ledger in store.ledgers()) ...[
               _row(
@@ -329,153 +316,6 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
       showAccountEditSheet(context, widget.store, ledger);
 }
 
-/// Shared editor body: live preview, name field, Icons/Emoji toggle and the
-/// matching picker. Every spacing value comes from the 8dp scale.
-Widget _accountEditor({
-    required AppShape shape,
-    required AppColors colors,
-    required TextEditingController nameCtrl,
-    required Key nameKey,
-    required String hint,
-    required String iconType,
-    required String iconValue,
-    required String emoji,
-    required String typed,
-    required List<String> recentIcons,
-    required List<String> recentEmoji,
-    required ValueChanged<String> onName,
-    required ValueChanged<String> onType,
-    required ValueChanged<String> onIcon,
-    required ValueChanged<String> onEmoji,
-  }) {
-    final isEmoji = iconType == kAccountIconTypeEmoji;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            _previewTile(colors, iconType, isEmoji ? emoji : iconValue),
-            const SizedBox(width: Spacing.md),
-            Expanded(
-              child: TextField(
-                key: nameKey,
-                controller: nameCtrl,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                onChanged: onName,
-                cursorColor: colors.accent,
-                style: AppType.body.copyWith(
-                  fontSize: DesignTokens.accountSheetNameSize,
-                  color: colors.textPrimary,
-                ),
-                decoration: InputDecoration(
-                  hintText: hint,
-                  hintStyle: AppType.body.copyWith(
-                    fontSize: DesignTokens.accountSheetNameSize,
-                    color: colors.textSecondary,
-                  ),
-                  filled: true,
-                  fillColor: colors.field,
-                  border: OutlineInputBorder(
-                    borderRadius: shape.cornerRadius(Radii.input),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: Spacing.md),
-        SegmentedTabs(
-          labels: const ['Icons', 'Emoji'],
-          selectedIndex: isEmoji ? 1 : 0,
-          onChanged: (i) =>
-              onType(i == 1 ? kAccountIconTypeEmoji : kAccountIconTypeIcon),
-        ),
-        const SizedBox(height: AppSpacing.page),
-        if (isEmoji)
-        EmojiPicker(selected: emoji, onSelected: onEmoji, recent: recentEmoji)
-        else
-          _iconPicker(shape, colors, iconValue, onIcon, recentIcons),
-      ],
-    );
-  }
-
-  Widget _previewTile(AppColors colors, String type, String value) =>
-      AppIconTile(
-        style: AppIconTiles.large,
-        tint: colors.accent,
-        alwaysFilled: true,
-        child: AccountIcon(
-          key: const Key('account-icon-preview'),
-          iconType: type,
-          iconValue: value,
-          color: colors.textSecondary,
-        ),
-      );
-
-  /// Recents first, then the curated order, paged by ten. The selected tile
-  /// is marked only by its accent border; the glyph stays neutral.
-  Widget _iconPicker(
-    AppShape shape,
-    AppColors colors,
-    String selected,
-    ValueChanged<String> onPick,
-    List<String> recent,
-  ) {
-    final ordered = orderedAccountIconKeys(recent);
-    final pages = [
-      for (var i = 0; i < ordered.length; i += 10)
-        ordered.skip(i).take(10).toList(),
-    ];
-    Widget tile(String key) => InkWell(
-          key: ValueKey('account-icon-$key'),
-          onTap: () => onPick(key),
-          child: Center(
-            child: Container(
-              width: AppSpacing.pickerTile,
-              height: AppSpacing.pickerTile,
-              decoration: BoxDecoration(
-                border: key == selected
-              ? Border.all(color: colors.accent, width: Sizes.accountIconStroke)
-                    : null,
-                borderRadius: shape.cornerRadius(Radii.icon),
-              ),
-              child: key == kAccountIconAll
-                  ? AccountAllGlyph(
-                      size: Sizes.accountIcon,
-                      color: colors.textSecondary,
-                    )
-                  : Icon(
-                      renderIcon(
-                        accountIconDataForKey(key) ??
-                            Icons.account_balance_wallet_outlined,
-                      ),
-                      size: Sizes.accountIcon,
-                      color: colors.textSecondary,
-                    ),
-            ),
-          ),
-        );
-
-    return PickerPager(
-      pages: [
-        for (final page in pages)
-          GridView.count(
-            crossAxisCount: 5,
-            crossAxisSpacing: AppSpacing.pickerGap,
-            mainAxisSpacing: AppSpacing.pickerGap,
-            shrinkWrap: true,
-            primary: false,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [for (final key in page) tile(key)],
-          ),
-      ],
-      semanticLabel: 'Icon',
-    );
-  }
-
 Widget _sheetHandle(AppColors colors) => Center(
       child: Container(
         width: DesignTokens.accountSheetHandleWidth,
@@ -522,85 +362,30 @@ Future<void> showAccountEditSheet(
   ExpenseStore store,
   Ledger ledger,
 ) async {
-  final nameCtrl = TextEditingController(text: ledger.name);
-  var iconType = ledger.iconType;
-  var iconValue =
-      accountIconDataForKey(ledger.effectiveIconValue) != null &&
-          kAccountIconChoices.any((c) => c.key == ledger.effectiveIconValue)
-      ? ledger.effectiveIconValue
-      : kAccountIconChoices.first.key;
-  var emoji = iconType == kAccountIconTypeEmoji ? ledger.iconValue : '';
-  var typed = nameCtrl.text;
   final colors = AppColors.of(context);
-  final result = await showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: colors.surface2,
-    barrierColor: AccountSwitcherSheet.scrimOf(context),
-    shape: AccountSwitcherSheet._shape(context),
-    builder: (ctx) => _ControllerHost(
-      controllers: [nameCtrl],
-      child: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                DesignTokens.accountSheetTopPadding,
-                AppSpacing.page,
-                MediaQuery.viewInsetsOf(ctx).bottom +
-                    DesignTokens.accountSheetBottomPadding,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _sheetHandle(colors),
-                  const SizedBox(height: Spacing.xs),
-                  FormSheetTitle(
-                    'Edit account',
-                    deleteKey: const Key('account-delete'),
-                    onDelete: isBuiltInLedgerId(ledger.id)
-                        ? null
-                        : () => Navigator.of(ctx).pop('delete'),
-                  ),
-                  const SizedBox(height: Spacing.xs),
-                  _accountEditor(
-                    shape: AppShape.of(context),
-                    colors: colors,
-                    nameCtrl: nameCtrl,
-                    nameKey: const Key('account-edit-name'),
-                    hint: 'Account name',
-                    iconType: iconType,
-                    iconValue: iconValue,
-                    emoji: emoji,
-                    typed: typed,
-                    recentIcons: store.recentAccountIcons,
-                    recentEmoji: store.recentAccountEmoji,
-                    onName: (v) => setD(() => typed = v),
-                    onType: (v) => setD(() => iconType = v),
-                    onIcon: (v) => setD(() => iconValue = v),
-                    onEmoji: (v) => setD(() => emoji = v),
-                  ),
-                  FormSheetFooter(
-                    cta: 'Save',
-                    enabled:
-                        typed.trim().isNotEmpty &&
-                        (iconType != kAccountIconTypeEmoji || emoji.isNotEmpty),
-                    saveKey: const Key('account-edit-save'),
-                    cancelKey: const Key('account-edit-cancel'),
-                    onSave: () => Navigator.of(ctx).pop('save'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
+  var delete = false;
+  final choice = await showFormSheet(
+    context,
+    title: 'Edit account',
+    namePlaceholder: 'Account name',
+    iconSet: FormIconSet.account,
+    cta: 'Save',
+    initialName: ledger.name,
+    initialIconType: ledger.iconType,
+    initialIconValue: ledger.effectiveIconValue,
+    nameKey: const Key('account-edit-name'),
+    ctaKey: const Key('account-edit-save'),
+    deleteKey: const Key('account-delete'),
+    onDelete: isBuiltInLedgerId(ledger.id) ? null : () => delete = true,
+    existingNames: store
+        .ledgers()
+        .where((l) => l.id != ledger.id)
+        .map((l) => l.name),
+    recentIcons: store.recentAccountIcons,
+    recentEmoji: store.recentAccountEmoji,
   );
-  if (result == null || !context.mounted) return;
-  if (result == 'delete') {
+  if (!context.mounted) return;
+  if (delete) {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final sheet = ModalRoute.of(context);
@@ -632,39 +417,14 @@ Future<void> showAccountEditSheet(
     }
     return;
   }
-  final value = iconType == kAccountIconTypeEmoji ? emoji : iconValue;
+  if (choice == null || choice.name.isEmpty) return;
   await store.renameLedger(
     ledger.id,
-    typed.trim(),
-    iconType: iconType,
-    iconValue: value,
+    choice.name.trim(),
+    iconType: choice.iconType,
+    iconValue: choice.iconValue,
   );
-  store.rememberAccountChoice(iconType, value);
-}
-
-/// Owns the sheet's text controllers so they are disposed exactly when the
-/// modal route leaves the tree (not while a notify still rebuilds it).
-class _ControllerHost extends StatefulWidget {
-  const _ControllerHost({required this.controllers, required this.child});
-
-  final List<TextEditingController> controllers;
-  final Widget Function(BuildContext context) child;
-
-  @override
-  State<_ControllerHost> createState() => _ControllerHostState();
-}
-
-class _ControllerHostState extends State<_ControllerHost> {
-  @override
-  void dispose() {
-    for (final controller in widget.controllers) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child(context);
+  store.rememberAccountChoice(choice.iconType, choice.iconValue);
 }
 
 /// Dashed outline for the "Add account" plus tile.

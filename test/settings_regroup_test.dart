@@ -174,6 +174,75 @@ void main() {
     expect(store.smsSenders, contains('eSewa'));
   });
 
+  testWidgets('Allowed senders: none means all banks, a cross with Undo in '
+      'its place, and why a name is refused', (tester) async {
+    final store = await pump(tester);
+    await tester.tap(find.byKey(const Key('settings-tracking')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('settings-sms-senders'));
+    Finder inRow(String text) =>
+        find.descendant(of: row, matching: find.text(text));
+    expect(inRow('All banks'), findsOneWidget);
+    await store.setSmsSenders(['GIBL', 'eSewa', 'KHALTI']);
+    await tester.pumpAndSettle();
+    expect(inRow('3'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    double y(String key) => tester.getCenter(find.byKey(Key(key))).dy;
+    // Newest first.
+    expect(y('sms-sender-KHALTI'), lessThan(y('sms-sender-eSewa')));
+    final was = y('sms-sender-eSewa');
+    await tester.tap(find.byTooltip('Remove eSewa'));
+    await tester.pumpAndSettle();
+    expect(store.smsSenders, ['GIBL', 'KHALTI']);
+    expect(find.text('eSewa removed'), findsOneWidget);
+    expect(y('sms-sender-removed'), was);
+    await tester.tap(find.byKey(const Key('sms-sender-undo')));
+    await tester.pumpAndSettle();
+    expect(store.smsSenders, ['GIBL', 'eSewa', 'KHALTI']);
+    expect(y('sms-sender-eSewa'), was);
+
+    final field = find.byKey(const Key('sms-sender-field'));
+    final add = find.byKey(const Key('sms-sender-add'));
+    for (final (typed, why) in [
+      ('N', 'At least 2 letters'),
+      ('esewa', 'eSewa is already here'),
+    ]) {
+      await tester.enterText(field, typed);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text(why), findsOneWidget);
+      expect(store.smsSenders, hasLength(3));
+    }
+    // Done never drops what was typed, nor closes over a name it refused.
+    final done = find.byKey(const Key('sms-senders-done'));
+    await tester.tap(done);
+    await tester.pumpAndSettle();
+    expect(done, findsOneWidget);
+    await tester.enterText(field, 'NABIL');
+    await tester.tap(done);
+    await tester.pumpAndSettle();
+    expect(done, findsNothing);
+    expect(store.smsSenders.last, 'NABIL');
+  });
+
+  testWidgets('a button alone under a sheet reaches both of its edges', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('settings-tracking')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings-sms-senders')));
+    await tester.pumpAndSettle();
+    final done = tester.getRect(find.byKey(const Key('sms-senders-done')));
+    final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final sheet = width < 640 ? width : 640.0;
+    final left = (width - sheet) / 2;
+    expect(done.left, left + 20);
+    expect(done.right, left + sheet - 20);
+  });
+
   testWidgets('An accent on the Appearance page applies at once', (
     tester,
   ) async {

@@ -3130,3 +3130,11 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Gates: full suite in two halves: 2501 passed, 1 skipped, 1 failed (`settings_regroup_test` expects the build date; updated, its file passes). Analyze no errors or warnings; tokens in sync; F-Droid scan check OK; arm64 debug build passes, with the 30-second Undo in it.
 - Before publishing: "Ask right away" with a real bank SMS, on a locked phone, with PIN or fingerprint on, and after the app is swiped away. New since 1.19.0: the permission `RECEIVE_SMS`, used only while that switch is on.
 - After publishing: fill the release's commit into `fdroid/com.dhadda.expense.yml` (docs/FDROID_SUBMIT.md, step 2).
+
+## 2027-01-02 - Cards of Automatic tracking and their siblings, for 1.20.0
+- Branch: perf/lighter-app. The owner approved pictures of eight fixes (`build/mocks/sheets/`, not in git) and then asked to push and release 1.20.0 once it was verified.
+- Done: Allowed senders and My accounts use one `AddRow` (shared with a group's people), a cross per row, Undo in the row's place and a reason when a value is refused; a button alone in a sheet reaches both edges; Edit account uses `showFormSheet` and its own copy of the form is gone; one title size in every sheet; small text on the 20dp edge; "All banks" / "None" instead of 0. 22 sheets were compared.
+- Found: the "Ask right away" card promised that a locked phone shows no amount. Android shows it unless the phone hides notification content on the lock screen. The card, the changelog and PROJECT_CONTEXT say so now.
+- "Ask right away" on the Redmi Note 13 (blue test app, a made-up payment through adb): locked and with its process killed, the question came in about 4 seconds; its buttons ask to unlock. Not seen: how the lock screen draws it. Not tried: a real bank SMS, the PIN on the phone (the widget test passes), swiped away from recents.
+- Gates: full suite in two halves, 2504 passed, 1 skipped (one half stuck at its start and was run again); analyze no errors or warnings; tokens in sync; arm64 debug build passes.
+- After publishing: fill the release's commit into `fdroid/com.dhadda.expense.yml` (docs/FDROID_SUBMIT.md, step 2).

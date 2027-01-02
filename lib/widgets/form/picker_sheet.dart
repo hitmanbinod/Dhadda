@@ -9,6 +9,7 @@ import '../../theme/tokens.dart';
 import '../../theme/tokens.g.dart';
 import '../../theme/typography.dart';
 import '../app_icon.dart';
+import 'form_sheet.dart';
 import 'sheet_style.dart';
 
 /// One row of a selection sheet. The tile is the existing 40dp account tile;
@@ -85,19 +86,9 @@ class PickerSheet<T> extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetStyle.handle(colors),
-            const SizedBox(height: Spacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-              child: Text(
-                title,
-                style: AppType.title.copyWith(
-                  fontSize: DesignTokens.accountSheetTitleSize,
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(height: Spacing.sm),
+            const SizedBox(height: Spacing.xs),
+            FormSheetTitle(title),
+            const SizedBox(height: Spacing.xs),
             Container(
               decoration: BoxDecoration(
                 color: colors.card,

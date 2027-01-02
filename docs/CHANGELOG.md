@@ -13,8 +13,12 @@ Releases + F-Droid only.
 - Fixed: Stop on the "Dhadda is linked to your PC" notification did nothing. It ends the link now.
 - "Ask right away" (Settings > Automatic tracking, off at first): a notification after each payment from a bank SMS or a
   payment app you switched on. Tap a category to save it, or More to choose another, make a new one, or say it was moved
-  money or not an expense. "Saved" has an Undo for 30 seconds. With Auto on, clear payments are added and only shown. A
-  locked phone shows no amount, and the buttons ask you to unlock.
+  money or not an expense. "Saved" has an Undo for 30 seconds. With Auto on, clear payments are added and only shown.
+  On a locked phone the buttons ask you to unlock, and the amount is hidden if your phone hides what notifications say.
+- Allowed senders and My accounts are easier to use: one Add in the row you type in, a cross on each row, Undo where the
+  row was, and a word when a name or number is refused. Automatic tracking says "All banks" or "None" instead of 0.
+- Cards look more alike: Done on its own reaches both edges, Edit account is the same form as Add account, and the lists
+  of accounts, events and backups have the same title as the rest.
 - Groceries is a category of its own, in the place of Fun. If you used Fun or changed it, it stays and Groceries is added.
 - Bills is now called Bills & Utilities, unless you renamed it. Your entries, icons, colours and budgets stay.
 - Health is a crimson plus instead of a green heart, on the phone and the computer page. An icon or colour you chose

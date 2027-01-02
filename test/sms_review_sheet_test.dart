@@ -1074,10 +1074,10 @@ void main() {
       final s = await settings(tester);
       await s.rememberAccount('9800000002', mine: false);
       await tester.pumpAndSettle();
-      expect(inRow(row, '0'), findsOneWidget);
+      expect(inRow(row, 'None'), findsOneWidget);
       await tester.tap(row);
       await tester.pumpAndSettle();
-      expect(find.text('Wallet number or bank account'), findsOneWidget);
+      expect(find.text('Add a wallet or bank number'), findsOneWidget);
       final field = find.byKey(const Key('sms-account-field'));
       final add = find.byKey(const Key('sms-account-add'));
       for (final bad in ['123', 'my wallet 12345']) {
@@ -1085,15 +1085,14 @@ void main() {
         await tester.tap(add);
         await tester.pumpAndSettle();
         expect(s.ownAccounts, isEmpty, reason: bad);
-        expect(find.text('Enter a number with at least 4 digits.'),
-            findsOneWidget);
+        expect(find.text('At least 4 digits'), findsOneWidget);
       }
       await tester.enterText(field, '980-000 0002');
       await tester.tap(add);
       await tester.pumpAndSettle();
       expect(s.ownAccounts, ['9800000002']);
       expect(s.notOwnAccounts, isEmpty);
-      expect(find.text('Enter a number with at least 4 digits.'), findsNothing);
+      expect(find.text('At least 4 digits'), findsNothing);
       await tester.enterText(field, 'xxxx 1234');
       await tester.tap(add);
       await tester.pumpAndSettle();

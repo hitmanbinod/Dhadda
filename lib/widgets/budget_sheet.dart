@@ -184,12 +184,9 @@ class _BudgetSheetState extends State<_BudgetSheet> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: Spacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-            child: MoneyLabel(
-              widget.caption,
-              style: AppType.caption.copyWith(color: colors.textSecondary),
-            ),
+          MoneyLabel(
+            widget.caption,
+            style: AppType.caption.copyWith(color: colors.textSecondary),
           ),
         ],
       ),

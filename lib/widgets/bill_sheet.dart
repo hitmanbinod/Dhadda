@@ -784,26 +784,23 @@ class _MoreRow extends StatelessWidget {
         borderRadius: AppShape.of(context).cornerRadius(Radii.field),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: Sizes.minTap),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    open ? 'Fewer options' : 'More options',
-                    style: AppType.body.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: accent,
-                    ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  open ? 'Fewer options' : 'More options',
+                  style: AppType.body.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
                   ),
                 ),
-                Icon(
-                  open ? AppIcons.chevronUp : AppIcons.chevronDown,
-                  color: accent,
-                ),
-              ],
-            ),
+              ),
+              Icon(
+                open ? AppIcons.chevronUp : AppIcons.chevronDown,
+                color: accent,
+              ),
+            ],
           ),
         ),
       ),

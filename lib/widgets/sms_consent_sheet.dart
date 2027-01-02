@@ -99,8 +99,9 @@ const _askPoints = [
   ),
   (
     AppIcons.lock,
-    'Hidden on a locked phone',
-    'It only says there was a new payment',
+    'On a locked phone',
+    'The buttons ask you to unlock. The amount shows unless your phone hides '
+        'what notifications say',
   ),
   (
     AppIcons.tune,

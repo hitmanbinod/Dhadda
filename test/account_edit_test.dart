@@ -44,6 +44,7 @@ void main() {
     final store = await _freshStore();
     await store.load();
     final id = await store.addLedger('Trip');
+    final icon = store.ledgerOf(id).effectiveIconValue;
     await tester.pumpWidget(_shell(store));
     await _openSwitcher(tester);
 
@@ -57,6 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.ledgerOf(id).name, 'Holiday');
+    expect(store.ledgerOf(id).effectiveIconValue, icon);
     // Long-pressing a row must not select the book or close the switcher.
     expect(store.currentLedgerId, kPersonalLedgerId);
     expect(find.byKey(ValueKey('account-$id')), findsOneWidget);

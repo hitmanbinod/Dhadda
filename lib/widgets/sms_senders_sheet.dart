@@ -3,28 +3,34 @@ import 'package:provider/provider.dart';
 
 import '../store.dart';
 import '../theme/app_icons.dart';
+import '../theme/haptics.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
-import '../theme/typography.dart';
+import 'add_row.dart';
 import 'app_card.dart';
-import 'form/form_sections.dart';
 import 'form/form_sheet.dart';
 import 'form/sheet_style.dart';
+import 'group_widgets.dart';
+import 'settings_row.dart';
 import 'swipe_to_delete.dart';
+import 'tonal_pill_button.dart';
 
 /// "Allowed senders": the SMS senders that are read.
 Future<void> showSmsSendersSheet(BuildContext context) => _showList(
   context,
   SmsListSheet(
     title: 'Allowed senders',
-    hint: 'For example eSewa',
-    fieldLabel: 'Sender',
-    addLabel: 'Add sender',
+    subtitle:
+        'Dhadda reads SMS only from these names. With none here, it reads '
+        'every bank.',
+    hint: 'Add a sender',
+    icon: AppIcons.sms,
     keyPrefix: 'sms-sender',
     capitalization: TextCapitalization.characters,
     values: (store) => store.smsSenders,
     onChanged: (store, list) => store.setSmsSenders(list),
-    clean: (v) => v.trim().length < 2 ? null : v,
+    clean: (v) => v.trim().length < 2 ? null : v.trim(),
+    error: 'At least 2 letters',
   ),
 );
 
@@ -33,15 +39,15 @@ Future<void> showMyAccountsSheet(BuildContext context) => _showList(
   context,
   SmsListSheet(
     title: 'My accounts',
-    hint: 'Wallet number or bank account',
-    fieldLabel: 'Number',
-    addLabel: 'Add account',
+    subtitle: 'Money moved between these is not counted as spending.',
+    hint: 'Add a wallet or bank number',
+    icon: AppIcons.wallet,
     keyPrefix: 'sms-account',
     keyboardType: TextInputType.text,
     values: (store) => store.ownAccounts,
     onChanged: (store, list) => store.setOwnAccounts(list),
     clean: cleanAccountNumber,
-    error: 'Enter a number with at least 4 digits.',
+    error: 'At least 4 digits',
     show: (v) => v.replaceAll('*', '•'),
   ),
 );
@@ -70,30 +76,29 @@ Future<void> _showList(BuildContext context, Widget sheet) {
   );
 }
 
-/// A field to add a value and the grouped list of the current ones (swipe a
-/// row to remove it). The shared sheet hides the screen's snack bar, so the
-/// Undo sits inside the sheet.
+/// A box to add a value, then the current ones, newest first. The shared sheet
+/// hides the screen's snack bar, so Undo stands where the removed row was.
 class SmsListSheet extends StatefulWidget {
   const SmsListSheet({
     super.key,
     required this.title,
+    required this.subtitle,
     required this.hint,
-    required this.fieldLabel,
-    required this.addLabel,
+    required this.icon,
     required this.keyPrefix,
     required this.values,
     required this.onChanged,
     required this.clean,
-    this.error,
+    required this.error,
     this.show,
     this.capitalization = TextCapitalization.none,
     this.keyboardType,
   });
 
   final String title;
+  final String subtitle;
   final String hint;
-  final String fieldLabel;
-  final String addLabel;
+  final IconData icon;
   final String keyPrefix;
   final List<String> Function(ExpenseStore) values;
   final Future<void> Function(ExpenseStore, List<String>) onChanged;
@@ -101,8 +106,8 @@ class SmsListSheet extends StatefulWidget {
   /// The value to keep for what was typed; null refuses it.
   final String? Function(String) clean;
 
-  /// Shown under the field when [clean] refuses; nothing when null.
-  final String? error;
+  /// Shown under the box when [clean] refuses.
+  final String error;
 
   /// How a kept value reads in the list.
   final String Function(String)? show;
@@ -115,9 +120,11 @@ class SmsListSheet extends StatefulWidget {
 
 class _SmsListSheetState extends State<SmsListSheet> {
   final _field = TextEditingController();
-  List<String>? _undo;
+
+  /// The list before the last removal, while its Undo is shown.
+  List<String>? _before;
   String? _removed;
-  bool _refused = false;
+  String? _problem;
 
   @override
   void dispose() {
@@ -127,148 +134,123 @@ class _SmsListSheetState extends State<SmsListSheet> {
 
   String _shown(String value) => widget.show?.call(value) ?? value;
 
-  Future<void> _add(ExpenseStore store) async {
+  /// Adds what stands in the box, so Done never drops it. False when it could
+  /// not be added; the box then says why.
+  bool _add(ExpenseStore store) {
+    if (_field.text.trim().isEmpty) return true;
     final value = widget.clean(_field.text);
-    if (value == null) {
-      if (widget.error != null) setState(() => _refused = true);
-      return;
+    final values = widget.values(store);
+    final same = values.where(
+      (v) => v.toLowerCase() == value?.toLowerCase(),
+    );
+    if (value == null || same.isNotEmpty) {
+      setState(
+        () => _problem = value == null
+            ? widget.error
+            : '${_shown(same.first)} is already here',
+      );
+      return false;
     }
     _field.clear();
-    setState(() {
-      _undo = null;
-      _refused = false;
-    });
-    await widget.onChanged(store, [...widget.values(store), value]);
+    setState(() => _before = _removed = _problem = null);
+    widget.onChanged(store, [...values, value]);
+    return true;
   }
 
   void _remove(ExpenseStore store, String value) {
     final before = [...widget.values(store)];
+    Haptics.reject();
+    setState(() {
+      _before = before;
+      _removed = value;
+    });
     widget.onChanged(store, [
       for (final v in before)
         if (v != value) v,
     ]);
-    setState(() {
-      _undo = before;
-      _removed = value;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<ExpenseStore>();
     final colors = AppColors.of(context);
-    final values = widget.values(store);
-    final link = TextButton.styleFrom(
-      foregroundColor: colors.accent,
-      minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    );
-    final linkText = AppType.button.copyWith(color: colors.accent);
     return FormSheetShell(
       title: widget.title,
+      subtitle: widget.subtitle,
       footer: FormSheetFooter(
         cta: 'Done',
         enabled: true,
         saveKey: Key('${widget.keyPrefix}s-done'),
         showCancel: false,
-        onSave: () => Navigator.of(context).pop(),
+        onSave: () {
+          if (_add(store)) Navigator.of(context).pop();
+        },
       ),
-
       children: [
-        FormSheetField(
-          fieldKey: Key('${widget.keyPrefix}-field'),
-          label: widget.fieldLabel,
-          hint: widget.hint,
-          controller: _field,
-          textCapitalization: widget.capitalization,
-          keyboardType: widget.keyboardType,
-          trailingIcon: AppIcons.add,
-          trailingIconColor: colors.accent,
-          onSubmitted: (_) => _add(store),
-        ),
-        if (_refused)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.xs),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                widget.error!,
-                style: AppType.caption.copyWith(color: colors.expense),
-              ),
+        AppCard.rows(
+          children: [
+            AddRow(
+              fieldKey: Key('${widget.keyPrefix}-field'),
+              addKey: Key('${widget.keyPrefix}-add'),
+              hint: widget.hint,
+              controller: _field,
+              capitalization: widget.capitalization,
+              keyboardType: widget.keyboardType,
+              problem: _problem,
+              onChanged: (_) {
+                if (_problem != null) setState(() => _problem = null);
+              },
+              onAdd: () => _add(store),
             ),
-          ),
-        const SizedBox(height: Spacing.sm),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            key: Key('${widget.keyPrefix}-add'),
-            onPressed: () => _add(store),
-            style: link,
-            child: Text(widget.addLabel, style: linkText),
-          ),
-        ),
-        if (values.isNotEmpty) ...[
-          const SizedBox(height: Spacing.sm),
-          AppCard.group(
-            children: [
-              for (final v in values)
+            for (final v in (_before ?? widget.values(store)).reversed)
+              if (v == _removed)
+                _removedRow(store, colors, v)
+              else
                 SwipeToDelete(
                   key: Key('${widget.keyPrefix}-$v'),
                   onDelete: () => _remove(store, v),
                   // Filled, so a swipe can start anywhere on the row.
                   child: ColoredBox(
                     color: colors.card,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.lg,
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            _shown(v),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.body.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
+                    child: GroupRow(
+                      mergeSemantics: false,
+                      inset: RemoveRowButton.inset,
+                      leading: SettingsIconBadge(widget.icon),
+                      title: _shown(v),
+                      trailing: RemoveRowButton(
+                        key: Key('${widget.keyPrefix}-remove-$v'),
+                        name: _shown(v),
+                        onPressed: () => _remove(store, v),
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
-        ],
-        if (_undo != null)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.sm),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${_shown(_removed!)} removed',
-                    style: AppType.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  key: Key('${widget.keyPrefix}-undo'),
-                  onPressed: () {
-                    widget.onChanged(store, _undo!);
-                    setState(() => _undo = null);
-                  },
-                  style: link,
-                  child: Text('Undo', style: linkText),
-                ),
-              ],
-            ),
-          ),
+          ],
+        ),
       ],
     );
   }
+
+  Widget _removedRow(ExpenseStore store, AppColors colors, String value) =>
+      GroupRow(
+        key: Key('${widget.keyPrefix}-removed'),
+        mergeSemantics: false,
+        inset: const EdgeInsets.symmetric(
+          horizontal: Spacing.cardInset,
+          vertical: GroupRow.targetInset,
+        ),
+        leading: SettingsIconBadge(widget.icon, color: colors.textSecondary),
+        title: '${_shown(value)} removed',
+        titleColor: colors.textSecondary,
+        trailing: TonalPillButton(
+          key: Key('${widget.keyPrefix}-undo'),
+          label: 'Undo',
+          compact: true,
+          onPressed: () {
+            final before = _before;
+            setState(() => _before = _removed = null);
+            if (before != null) widget.onChanged(store, before);
+          },
+        ),
+      );
 }

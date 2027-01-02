@@ -844,7 +844,10 @@ Emoji tab before a pick, the preview keeps the selected icon.
   8dp from the card's edge, with a chevron where they open something; the panel eases to a new
   height (250 ms, nothing moves under reduced motion).
 - **Payment colours** (`chart.payment1..5` tokens) are not drawn since 2026-12-30: How you pay uses the accent.
-- **Sheets without Cancel** (Choose sections) use `FormSheetFooter(showCancel: false)`.
+- **Sheets without Cancel** (Choose sections, People, the Automatic tracking sheets) use
+  `FormSheetFooter(showCancel: false)`: a button that is alone reaches both edges of the sheet.
+- **Sheet titles** are always `FormSheetTitle` on the 20dp edge, also in `PickerSheet` and the account switcher. Small
+  text under a field starts on that edge too.
 - **Loading:** History and Insights use `LoadingGate` with `LoadingScreenFrame`.
 - **Copy:** the loan card says "To receive" / "To pay back"; the done state "Nothing to
   receive or pay back." Insights "No matches" / "Clear filters" returns to the initial pills.
@@ -1009,7 +1012,12 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
   footer "Not now" and "Continue".
 - **Text page** (Privacy): `PageTopBar`, then sections of a 16/w600 heading and a caption
   paragraph, 16 apart, on the 20dp edges.
-- **List sheet** (`SmsListSheet`): Allowed senders and My accounts.
+- **List sheet** (`SmsListSheet`): Allowed senders and My accounts. A subtitle says what the list does; one
+  `AppCard.rows` holds `AddRow`, then `GroupRow`s, newest first, each with `RemoveRowButton`. A removed row turns into
+  "GIBL removed" with an Undo pill in its place. Done adds what still stands in the box. No second add button, and
+  nothing that can only be found by swiping.
+- **A list that grows by typing** uses `AddRow` (`widgets/add_row.dart`) as its card's first row: tile, hint, Add pill,
+  and why a value was refused under it. Shared with `GroupPeopleCard`.
 - **Menu count:** `PopupItem.value`, accent w600 at the row's end.
 - All bottom sheets clip to their rounded top (`bottomSheetTheme`).
 - One-time codes are always masked.

@@ -997,6 +997,23 @@ class FormSheetFooter extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null);
+    final save = FilledButton(
+      key: saveKey,
+      onPressed: enabled ? onSave : null,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.accent,
+        disabledBackgroundColor: colors.field,
+        foregroundColor: colors.onAccent,
+        disabledForegroundColor: colors.textSecondary,
+        minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 32),
+        shape: const StadiumBorder(),
+      ),
+      child: Text(cta),
+    );
+    // Alone, it reaches both edges of the sheet, as the card above it does.
+    if (action == null) return SizedBox(width: double.infinity, child: save);
     // Side by side, the two on the sheet's edges; when large text leaves no
     // room for both, the action drops under the CTA instead of overflowing.
     return OverflowBar(
@@ -1005,40 +1022,23 @@ class FormSheetFooter extends StatelessWidget {
       overflowDirection: VerticalDirection.up,
       overflowSpacing: Spacing.sm,
       children: [
-        if (action == null)
-          const SizedBox.shrink()
-        else
-          TextButton(
-            key: action.key,
-            onPressed: action.onPressed,
-            // No side padding: the text starts on the sheet's edge.
-            style: TextButton.styleFrom(
-              foregroundColor: colors.accent,
-              minimumSize: const Size(Sizes.minTap, Sizes.minTap),
-              padding: EdgeInsets.zero,
-              alignment: Alignment.centerLeft,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              action.label,
-              style: AppType.button.copyWith(color: colors.accent),
-            ),
-          ),
-        FilledButton(
-          key: saveKey,
-          onPressed: enabled ? onSave : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: colors.accent,
-            disabledBackgroundColor: colors.field,
-            foregroundColor: colors.onAccent,
-            disabledForegroundColor: colors.textSecondary,
+        TextButton(
+          key: action.key,
+          onPressed: action.onPressed,
+          // No side padding: the text starts on the sheet's edge.
+          style: TextButton.styleFrom(
+            foregroundColor: colors.accent,
             minimumSize: const Size(Sizes.minTap, Sizes.minTap),
+            padding: EdgeInsets.zero,
+            alignment: Alignment.centerLeft,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 32),
-            shape: const StadiumBorder(),
           ),
-          child: Text(cta),
+          child: Text(
+            action.label,
+            style: AppType.button.copyWith(color: colors.accent),
+          ),
         ),
+        save,
       ],
     );
   }
