@@ -110,5 +110,8 @@ removes that folder. Check after adding files: `node fdroid/scan_sim.js` (it rea
 2027-03-08, since the GitHub repository dates from 2026-09-08. IzzyOnDroid is not an option: its
 [policy](https://izzyondroid.org/docs/general/AppInclusionPolicy/) rejects code written with AI.
 
+**Tried on a phone:** 2027-01-02, the F-Droid build of c27d26c as a separate test app (Redmi Note 13); the owner reports that
+everything works.
+
 **Not verified:** a build in F-Droid's own container, and that its file equals ours. Only its checks on GitLab can show
 that (`docs/FDROID_SUBMIT.md`, step 3).

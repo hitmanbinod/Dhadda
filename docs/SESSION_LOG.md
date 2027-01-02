@@ -3119,3 +3119,8 @@ Branch `feat/motion-foundation`, one session, separate commits:
 ## 2027-01-02 - Undo on "Saved" stays 30 seconds
 - The owner chose 30 seconds instead of 10 after the phone test. The headless engine now lingers 35 seconds instead of 15: with a second payment in between, Undo of an app payment needs what that engine remembers. A test holds the two times together.
 - Gates: `payment_ask_test.dart` passes (22); analyze clean on the two Dart files. The debug build with this change was still to run, because another build was using the PC.
+
+## 2027-01-02 - The F-Droid build on the phone
+- Built c27d26c as F-Droid does (arm64, SQLite from source with NDK r28c, no updater) in a copy outside the checkout, with its own id `com.dhadda.expense.fdroid` and name "F-Droid test", signed with the debug key. Installed on the Redmi Note 13 with the owner's yes; the other Dhadda apps were not changed.
+- Result: the owner tried it and reports that everything works. The steps given were: import a backup of the normal app and compare, add and edit an entry and reopen, search, scan a QR code.
+- Not done: installing the signed release file over the GitHub version (possible from the next release on), and the comparison with F-Droid's own build.
