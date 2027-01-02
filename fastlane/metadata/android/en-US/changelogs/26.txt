@@ -1,0 +1,8 @@
+Ask right away, and Groceries.
+
+- A notification after each payment: tap a category to save it. Switch it on in Automatic tracking.
+- Groceries is a category of its own. Bills is now Bills & Utilities.
+- Health is a crimson plus.
+- The QR scanner reads codes sooner, and its torch button works.
+- Payments through eSewa no longer land in Health by mistake.
+- Stop on the Link to PC notification works.

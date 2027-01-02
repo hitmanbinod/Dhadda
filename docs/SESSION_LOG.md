@@ -3124,3 +3124,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Built c27d26c as F-Droid does (arm64, SQLite from source with NDK r28c, no updater) in a copy outside the checkout, with its own id `com.dhadda.expense.fdroid` and name "F-Droid test", signed with the debug key. Installed on the Redmi Note 13 with the owner's yes; the other Dhadda apps were not changed.
 - Result: the owner tried it and reports that everything works. The steps given were: import a backup of the normal app and compare, add and edit an entry and reopen, search, scan a QR code.
 - Not done: installing the signed release file over the GitHub version (possible from the next release on), and the comparison with F-Droid's own build.
+
+## 2027-01-02 - 1.20.0 prepared
+- Branch: perf/lighter-app (not pushed; nothing published). Version 1.20.0+26, What's new card and picture, changelog, F-Droid note `26.txt`.
+- Gates: full suite in two halves: 2501 passed, 1 skipped, 1 failed (`settings_regroup_test` expects the build date; updated, its file passes). Analyze no errors or warnings; tokens in sync; F-Droid scan check OK; arm64 debug build passes, with the 30-second Undo in it.
+- Before publishing: "Ask right away" with a real bank SMS, on a locked phone, with PIN or fingerprint on, and after the app is swiped away. New since 1.19.0: the permission `RECEIVE_SMS`, used only while that switch is on.
+- After publishing: fill the release's commit into `fdroid/com.dhadda.expense.yml` (docs/FDROID_SUBMIT.md, step 2).
