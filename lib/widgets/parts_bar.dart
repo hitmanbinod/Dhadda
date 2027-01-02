@@ -8,9 +8,12 @@ import '../theme/tokens.dart';
 /// A whole as one 12dp bar of parts, largest first, 3dp apart. A part too small
 /// to see keeps [_least], taken from the others.
 class PartsBar extends StatelessWidget {
-  const PartsBar({super.key, required this.parts});
+  const PartsBar({super.key, required this.parts, this.thickness = height});
 
   final List<(double value, Color color)> parts;
+
+  /// Thinner only on the smaller type of an A4 page.
+  final double thickness;
 
   static const double height = 12;
   static const double _gap = 3;
@@ -31,7 +34,7 @@ class PartsBar extends StatelessWidget {
       child: ClipRRect(
         borderRadius: Radii.pillRadius,
         child: SizedBox(
-          height: height,
+          height: thickness,
           child: total <= 0
               ? ColoredBox(color: AppColors.of(context).track)
               : LayoutBuilder(

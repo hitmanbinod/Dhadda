@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
+import '../report/insight_report.dart';
+import '../report/share_report_sheet.dart';
 import '../app_dates.dart';
 import '../format.dart';
 import '../insight_data.dart';
@@ -35,7 +37,6 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_filter_chip.dart';
 import '../widgets/app_list_row.dart';
 import '../widgets/app_screen.dart';
-import '../widgets/app_snack_bar.dart';
 import '../widgets/cash_flow_chart.dart';
 import '../widgets/chart_key.dart';
 import '../widgets/collapsing_top_bar.dart';
@@ -44,15 +45,12 @@ import '../widgets/filter_clear_chip.dart';
 import '../widgets/hide_amounts_action.dart';
 import '../widgets/half_ring.dart';
 import '../widgets/history_filter_bar.dart';
-import '../widgets/insight_export.dart';
 import '../widgets/form/form.dart';
-import '../widgets/insight_report.dart';
 import '../widgets/loading_placeholder.dart';
 import '../widgets/page.dart' show kPageMaxWidth;
 import '../widgets/pill_track.dart';
 import '../widgets/pinned_strip.dart';
 import '../widgets/menu_icons.dart';
-import '../widgets/popup_menu.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/parts_bar.dart';
 import '../widgets/range_picker_dialog.dart';
@@ -192,7 +190,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Timer? _warmTimer;
 
-  OverlayEntry? _busyEntry;
 
   /// False until the first layout is on screen: only then do cards stagger
   /// in; a card that appears on a period change just fades and glides.
@@ -227,7 +224,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
   @override
   void dispose() {
     _warmTimer?.cancel();
-    _busyEntry?.remove();
     _scrollCtrl.dispose();
     _pillCtrl.dispose();
     super.dispose();
@@ -2175,36 +2171,45 @@ class _InsightsScreenState extends State<InsightsScreen> {
     ExpenseStore store,
     InsightData data,
   ) {
-    return AppPopupMenu(
-      tooltip: 'Share report',
+    return TopBarAction(
+      key: const Key('insights-share-button'),
       icon: AppIcons.share,
-      buttonBuilder: (context, open, toggle) => TopBarAction(
-        key: const Key('insights-share-button'),
-        icon: AppIcons.share,
-        tooltip: 'Share report',
-        onPressed: toggle,
-        open: open,
-      ),
-      items: [
-        PopupItem(
-          icon: AppIcons.image,
-          label: 'Share as image',
-          onTap: () => _export(context, store, data, pdf: false),
-        ),
-        PopupItem(
-          icon: AppIcons.pdf,
-          label: 'Save as PDF',
-          onTap: () => _export(context, store, data, pdf: true),
-        ),
-        PopupItem(
-          icon: AppIcons.checklist,
-          label: 'Choose sections',
-          dividerBefore: true,
-          onTap: () => _chooseSections(context, store),
-        ),
-      ],
+      tooltip: 'Share',
+      onPressed: () => _share(context, store, data),
     );
   }
+
+  /// The card works on the figures it was opened with.
+  Future<void> _share(
+    BuildContext context,
+    ExpenseStore store,
+    InsightData data,
+  ) {
+    final info = _reportInfo(store, data);
+    return showReportSheet(
+      context,
+      theme: reportTheme(store),
+      title: 'Share Insights',
+      build: (_, colors) =>
+          insightReport(info, _reportSections(store, data), colors: colors),
+      option: ReportOption(
+        label: 'Sections',
+        value: () {
+          final all = InsightCard.values.where(_inReport).length;
+          final on = store.insightReportSections.toSet();
+          final chosen = InsightCard.values.where(
+            (c) => _inReport(c) && on.contains(c.id),
+          );
+          return '${chosen.length} of $all';
+        },
+        onTap: () => _chooseSections(context, store),
+      ),
+    );
+  }
+
+  /// Cards that can be switched on and off in the report.
+  static bool _inReport(InsightCard card) =>
+      card != InsightCard.summary && card != InsightCard.calendar;
 
   List<InsightCard> _reportSections(ExpenseStore store, InsightData data) {
     final wanted = store.insightReportSections.toSet();
@@ -2246,10 +2251,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
       accountLabel: _accountLabel(store),
       toReceive: _loanTotal(store, borrowed: false, account: _filters.account),
       toReturn: _loanTotal(store, borrowed: true, account: _filters.account),
-      accent:
-          Theme.of(context).extension<AppColors>()?.accent ??
-          DesignTokens.lightAccent,
-      generatedAt: DateTime.now(),
+      generatedAt: widget.now?.call() ?? DateTime.now(),
+      ledgerNames: {for (final l in store.ledgers()) l.id: l.name},
+      eventNames: {for (final p in store.projects) p.id: p.name},
       loanAgeingLine: _oldestOpenLoanLine(store),
     );
   }
@@ -2267,70 +2271,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     if (oldest == null) return null;
     return '${oldest.person} · '
         '${dayStr(DateTime.fromMillisecondsSinceEpoch(oldest.dateLent))}';
-  }
-
-  Future<void> _export(
-    BuildContext context,
-    ExpenseStore store,
-    InsightData data, {
-    required bool pdf,
-  }) async {
-    final info = _reportInfo(store, data);
-    final sections = _reportSections(store, data);
-    _busy(true);
-    try {
-      if (pdf) {
-        await InsightExporter.sharePdf(context, info: info, sections: sections);
-      } else {
-        await InsightExporter.shareImage(
-          context,
-          info: info,
-          sections: sections,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        AppSnackBar.show(context, 'Could not create the report.');
-      }
-    } finally {
-      _busy(false);
-    }
-  }
-
-  void _busy(bool active) {
-    if (!mounted) return;
-    if (active) {
-      if (_busyEntry != null) return;
-      final entry = OverlayEntry(
-        builder: (_) => Positioned(
-          top: MediaQuery.sizeOf(context).height * 0.12,
-          right: Spacing.screen,
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              padding: const EdgeInsets.all(Spacing.sm),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).surface2,
-                borderRadius: AppShape.of(context).cornerRadius(Radii.card),
-              ),
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.of(context).accent,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      Overlay.of(context).insert(entry);
-      _busyEntry = entry;
-    } else {
-      _busyEntry?.remove();
-      _busyEntry = null;
-    }
   }
 
   Future<void> _chooseSections(BuildContext context, ExpenseStore store) async {
@@ -2356,7 +2296,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           children: [
             for (final card in InsightCard.values)
-              if (card != InsightCard.summary && card != InsightCard.calendar)
+              if (_inReport(card))
                 _sectionSwitchRow(
                   ctx,
                   card,

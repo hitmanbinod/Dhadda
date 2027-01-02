@@ -8,7 +8,9 @@ import 'package:expense/screens/review_screen.dart';
 import 'package:expense/screens/settings_screen.dart';
 import 'package:expense/store.dart';
 import 'package:expense/sync/link_sync.dart';
-import 'package:expense/widgets/insight_export.dart';
+import 'package:expense/report/report_page.dart';
+import 'package:expense/report/report_render.dart';
+import 'package:expense/report/share_report_sheet.dart';
 import 'package:expense/widgets/review_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +113,15 @@ void main() {
     expect(find.text('No-spend days'), findsOneWidget);
     expect(find.text('Biggest day'), findsOneWidget);
     expect(find.byKey(const Key('review-share')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('review-share')));
+    await settle(tester);
+    expect(find.text('Share review'), findsOneWidget);
+    expect(find.byKey(const Key('report-save')), findsOneWidget);
+    // One picture: nothing to choose between.
+    expect(find.text('PDF'), findsNothing);
+    expect(tester.takeException(), isNull);
+    Navigator.of(tester.element(find.text('Share review'))).pop();
+    await settle(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -179,41 +190,18 @@ void main() {
 
   testWidgets('the shared picture paints at the phone width', (tester) async {
     final store = await _november(tester);
-    late BuildContext host;
-    await tester.pumpWidget(
-      planApp(
-        store,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) {
-              host = context;
-              return const SizedBox.expand();
-            },
-          ),
-        ),
-      ),
-    );
-    await settle(tester);
-
     final data = ReviewData.of(store, finishedMonth(kToday), 'all');
     ui.Image? image;
-    InsightExporter.render(
-      host,
-      boundaryKey: GlobalKey(),
-      width: kReviewImageWidth,
-      child: ReviewImage(data: data, hidden: false),
-    ).then((value) => image = value);
-    for (var i = 0; i < 20 && image == null; i++) {
-      await tester.pump();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-    }
-    await tester.pump();
+    await tester.runAsync(() async {
+      image = await ReportRenderer(
+        view: tester.view,
+        theme: reportTheme(store),
+      ).paint(ReviewImage(data: data, hidden: false), ReportPaper.pictureWidth);
+    });
 
     expect(tester.takeException(), isNull);
     expect(image, isNotNull);
-    expect(image!.width, kReviewImageWidth * InsightExporter.pixelRatio);
+    expect(image!.width, ReportPaper.pictureWidth * ReportRenderer.pictureScale);
     expect(image!.height, greaterThan(image!.width));
     image!.dispose();
   });

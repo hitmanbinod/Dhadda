@@ -286,16 +286,16 @@ void main() {
     expect(tester.getTopLeft(pill('Range')).dy, lessThan(200));
   });
 
-  testWidgets('share menu offers image, PDF and section choice', (
+  testWidgets('share opens one card: image, PDF, sections, Save and Share', (
     tester,
   ) async {
     final store = await readyStore();
     await pumpApp(tester, store);
     await tester.tap(find.byKey(const Key('insights-share-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Share as image'), findsOneWidget);
-    expect(find.text('Save as PDF'), findsOneWidget);
-    expect(find.text('Choose sections'), findsOneWidget);
+    for (final text in ['Image', 'PDF', 'Sections', 'Save', 'Share']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
     expect(tester.takeException(), isNull);
   });
 

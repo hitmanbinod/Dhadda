@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../report/share_report_sheet.dart';
 import '../app_dates.dart';
 import '../calendar/period.dart' show Period;
 import '../history_selection.dart';
@@ -32,7 +33,6 @@ import '../widgets/swipe_to_delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/entry_actions.dart';
 import '../widgets/event_actions.dart';
-import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/filter_clear_chip.dart';
 import '../widgets/hide_amounts_action.dart';
@@ -1968,7 +1968,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onToggle: () => _toggleDayEvent(project.id),
       showMenu: true,
       onEdit: () => _customizeProject(context, store, project),
-      onShare: () => shareEventReport(context, store, project),
+      onShare: () => shareEvent(context, store, project),
       onDelete: () =>
           _confirmDeleteProject(context, store, project.id, project.name),
       selection: _selection,

@@ -3146,3 +3146,12 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Settings, measured in `test/settings_open_speed_test.dart`: 17 rows were built again while the page slid in and 17 when the store changed; both are 0 now. Android is asked after the slide, and no longer for the payment apps' icons. Pitfall: in the first frame a route is measured off screen and its animation says "completed", so ask in a post-frame callback.
 - Gates: full suite 2548 passed, 1 skipped, 2 failed in the export files that were being edited at that moment; both pass when run again. Analyze no errors in these files; tokens in sync; arm64 debug build passes.
 - NOT tried on a phone: shake (how hard it must be), the mail app with the report, the fingerprint question after "Lock after" ran out, widgets with "Hide in widgets" off, the feel of the keypad. While "Lock after" runs, the list of recent apps can show the last page.
+
+## 2027-01-02 - Shared events, groups and Insights redrawn, with Save
+- Branch: perf/lighter-app (not pushed). The owner approved pictures (`build/mocks/exports/`, not in git) and asked for Save next to Share, no slowdown and no larger app.
+- Built: `lib/report/` (one page, three reports, a renderer outside the screen's tree, a small PDF writer) and one share card with preview, Save and Share, also for the month review. Groups can be an image or PDF; events can be a PDF. The `pdf` package and the three old export files are gone.
+- Faults found on the way: old Insights PDF left out the total, took ring colours by position, called every week "Dec" and printed internal ids; the review picture lost its file name on Android.
+- Measured on the PC in tests: picture about 0.6 to 1.2 s, a one-page PDF about 0.5 s, 1000 entries (39 pages, 12.7 MB) about 10 s. arm64 release file 30,293,035 bytes, against 30,354,815 for the published 1.20.0.
+- Gates: full suite 2550 passed, 1 skipped; analyze no errors or warnings; tokens in sync; arm64 debug and release builds pass; the PDF opens in PyMuPDF without repair.
+- NOT tried on a phone: Save and Share with a real image and PDF (tests answer for Android's screens), and the time it takes there.
+- Calendars: one date has Android's stock dialog in AD and another one in BS (Monday first, arrows move a year, chosen day not marked, days outside the limits can be picked); the range picker shows AD months in BS. Pictures of one shared calendar are in `build/mocks/calendar/`, waiting for the owner.

@@ -1,7 +1,6 @@
 // Pieces shared by the group screens: names, the expense tile, the list row
 // and sharing a group's summary as text.
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app_dates.dart';
 import '../format.dart';
@@ -18,7 +17,6 @@ import 'empty_state.dart';
 import 'money_label.dart';
 import 'page_top_bar.dart';
 import 'popup_menu.dart';
-import 'share_fallback.dart';
 
 /// Money as the group screens show it: masked while amounts are hidden.
 extension GroupMoney on ExpenseStore {
@@ -450,28 +448,4 @@ class GroupRowAmount extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Sends the group's balances and expenses as plain text, since friends do
-/// not have this data. Falls back to a copyable dialog where there is no
-/// share sheet.
-Future<void> shareGroupSummary(
-  BuildContext context,
-  ExpenseStore store,
-  Group group,
-) async {
-  final summary = groupSummaryText(
-    group,
-    youName: store.userName.trim().isEmpty ? 'Me' : store.userName.trim(),
-    format: (v) => '${store.currency} ${moneyNumber(v)}',
-    date: appDayShort,
-  );
-  try {
-    await SharePlus.instance.share(ShareParams(text: summary));
-    return;
-  } catch (_) {
-    // Fall through to the text dialog.
-  }
-  if (!context.mounted) return;
-  await showShareFallback(context, title: group.name, text: summary);
 }

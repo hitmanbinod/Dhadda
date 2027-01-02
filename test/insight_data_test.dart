@@ -2,8 +2,7 @@ import 'package:expense/format.dart';
 import 'package:expense/insight_data.dart';
 import 'package:expense/insight_layout.dart';
 import 'package:expense/models.dart';
-import 'package:expense/widgets/insight_report.dart';
-import 'package:flutter/material.dart';
+import 'package:expense/report/insight_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -169,25 +168,6 @@ void main() {
     expect(within.weeklyBuckets, isTrue);
   });
 
-  test('report pagination keeps the summary on page one', () {
-    final pages = ReportLayout.paginate([
-      InsightCard.largest,
-      InsightCard.whereItWent,
-      InsightCard.summary,
-      InsightCard.cashFlow,
-    ]);
-    expect(pages.first.first, InsightCard.summary);
-    expect(
-      pages.expand((p) => p).toSet(),
-      {
-        InsightCard.summary,
-        InsightCard.largest,
-        InsightCard.whereItWent,
-        InsightCard.cashFlow,
-      },
-    );
-  });
-
   test('hidden amounts mask every report amount', () {
     final data = compute(
       [txn('1', 'expense', 100, DateTime(2026, 11, 3))],
@@ -199,7 +179,6 @@ void main() {
       accountLabel: 'Personal',
       toReceive: 0,
       toReturn: 0,
-      accent: const Color(0xFF009688),
       generatedAt: now,
     );
     expect(info.amount(100), hiddenMoney());

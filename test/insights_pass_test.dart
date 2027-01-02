@@ -164,7 +164,7 @@ void main() {
     await pump(tester, store);
     await tester.tap(find.byKey(const Key('insights-share-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choose sections'));
+    await tester.tap(find.byKey(const Key('report-option')));
     await tester.pumpAndSettle();
     expect(find.text('Cards in the shared report'), findsOneWidget);
     expect(find.text('Cancel'), findsNothing);

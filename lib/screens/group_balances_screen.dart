@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../report/share_report_sheet.dart';
 import '../format.dart';
 import '../store.dart';
 import '../theme/app_icons.dart';
@@ -71,8 +72,8 @@ class _GroupBalancesScreenState extends State<GroupBalancesScreen> {
               TopBarAction(
                 key: const Key('group-balances-share'),
                 icon: AppIcons.share,
-                tooltip: 'Share summary',
-                onPressed: () => shareGroupSummary(context, store, group),
+                tooltip: 'Share',
+                onPressed: () => shareGroup(context, store, group),
               ),
             ],
           ),

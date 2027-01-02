@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../report/share_report_sheet.dart';
 import '../app_dates.dart';
 import '../format.dart';
 import 'add_loan_screen.dart';
@@ -30,7 +31,6 @@ import '../widgets/collapsing_top_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/exact_alarm_prompt.dart';
 import '../widgets/event_actions.dart';
-import '../widgets/event_share.dart';
 import '../widgets/event_thread_card.dart';
 import '../widgets/form/form.dart';
 import '../widgets/group_widgets.dart';
@@ -750,7 +750,7 @@ class _LentScreenState extends State<LentScreen> {
             showMenu: true,
             showDots: true,
             onEdit: () => showEditEventDialog(context, store, p),
-            onShare: () => shareEventReport(context, store, p),
+            onShare: () => shareEvent(context, store, p),
             onDelete: () => confirmDeleteEvent(context, store, p.id, p.name),
           );
         },

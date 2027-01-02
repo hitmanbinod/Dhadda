@@ -1041,6 +1041,19 @@ Plan: `docs/PHASE2_LEDGER_SETTINGS_PLAN.md`.
 - **Row icon as a button** (`AppListRow.onIconTap`): a 48dp target around the tile, nothing moves; TalkBack gets the
   action "Choose category".
 
+### Shared pictures and PDFs (from 2027-01)
+
+- **One page** (`lib/report/report_page.dart`) for events, groups and Insights. Never draw a report of your own: give it
+  a `ReportHead` and `ReportSection`s. White (`lightSurface`), no cards, no icons, no coloured header.
+- **Picture:** 393 wide, sides 24. Title 24, quiet lines, label, amount 40, up to three facts. A section is 28, a
+  hairline, 20, its title (16, semi-bold), 10, then its rows: name 15, quiet line 13, amount at the right edge.
+- **A4:** 595 x 842, sides 48, the same type at 0.72. The total stands beside the title; lists are tables with quiet
+  column names and hairlines, amounts on the right.
+- **Colour** only for data: category colours, accent and `held` in charts, `income` and `expense` for a balance.
+- **Footer:** the app icon at 20, "Made with Dhadda", the day it was made, and "Page 2 of 3" past one page.
+- **Share card:** `FormSheetShell` titled "Share event", `SegmentedTabs`, the preview on `track`, Save at the left and
+  Share at the right (Copy for text). Save stays in the app's words: "PDF saved."
+
 ## Copy
 
 User-facing text is minimal and never carries icons, colours or spacing of its

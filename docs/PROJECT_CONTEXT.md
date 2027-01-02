@@ -308,9 +308,8 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   Edit/Share/Delete with the event card's three dots or a long press, History by
   long-pressing its header (no visible button). Every
   anchored popup (`PopupMenuPlacement`) opens 8dp below its anchor, or above
-  it when it would reach the floating nav bar, and is never clipped. Share renders
-  the event's canvas report PNG through the platform share sheet, restored
-  from the pre-event-card implementation (`2afcd8f`). No inset panel, header
+  it when it would reach the floating nav bar, and is never clipped. Share opens
+  the share card (`lib/report/`, see Shared reports). No inset panel, header
   band, divider or chevron remains.
   The old Categories/Events views were unreachable (`_view` was only ever
   `'entries'`) and were removed in Phase 6 together with the
@@ -338,7 +337,20 @@ treats the store as onboarded unless `ExpenseStore.firstRunInTests` is set. Exac
   (`ExpenseStore.homeRing`, meta `home_chart_v1` = `ring`/`bar`, synced as the setting
   `homeChart`). The ring is the default since 1.13.0; without `home_ring_v1` in the meta a saved
   `bar` is the old default, so it becomes the ring once. The phone's Edit home and the web's Edit home both change it.
-  The shared report (`insight_report.dart`) still draws the older donut and bar.
+- **Shared reports** (`lib/report/`, from 2027-01): an event, a group and Insights go out through one card
+  (`share_report_sheet.dart`): a live preview, Image or PDF (and Text for events and groups), Save and Share. The month review goes through it too, as a picture.
+  - `report_page.dart` is the one page they are made of; `event_report.dart`, `group_report.dart` and
+    `insight_report.dart` only say what stands on it. The month review's picture uses its title and footer.
+  - Always on white, in the user's look, font and accent, without the phone's text size. Event and group amounts are
+    shown; Insights amounts are masked while amounts are hidden in the app.
+  - `report_render.dart` lays pages out in a tree of its own, not in the page on screen. A picture is 3x (less when it
+    would pass 8192 pixels) and lists 20 entries, then "and 12 more". A PDF has every entry; table headings repeat, a
+    row is never cut, other sections stay whole. A4 at 288 dots an inch, 216 past eight pages.
+  - `report_pdf.dart` writes the file itself (the `pdf` package is gone): one compressed picture a page, packed off the
+    screen's thread. Pictures, because PDF fonts alone do not shape Devanagari; so its text cannot be selected.
+  - Save opens Android's Save screen through the backup's channel (`saveOnDevice` in `sync/backup_save.dart`): no
+    storage permission, and no copy stays behind. Where there is no such screen the file is shared.
+  - A group's row reads paid, less share, plus paid back, equals balance, from the app's own `groupBalances`.
 - **Spending calendar** (`InsightCard.calendar`, `widgets/spending_calendar.dart`,
   `calendarMonthCells` in `plan_math.dart`):
   - Shown only when the period lies in one month of the app calendar

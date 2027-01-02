@@ -6,7 +6,9 @@ import 'dart:ui' as ui;
 
 import 'package:expense/store.dart';
 import 'package:expense/theme/app_theme.dart';
-import 'package:expense/widgets/event_share.dart';
+import 'package:expense/report/event_report.dart';
+import 'package:expense/report/report_render.dart';
+import 'package:expense/report/share_report_sheet.dart';
 import 'package:expense/widgets/event_thread_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -142,7 +144,14 @@ void main() {
   testWidgets('shared event image', (tester) async {
     final store = await seeded();
     final png = await tester.runAsync(
-      () => buildEventCardForTest(store, store.projects.first),
+      () => ReportRenderer(view: tester.view, theme: reportTheme(store)).png(
+        eventReport(
+          store,
+          store.projects.first,
+          a4: false,
+          received: const Color(0xFF00AA00),
+        ),
+      ),
     );
     expect(png, isNotNull);
     expect(png!.length, greaterThan(1000));

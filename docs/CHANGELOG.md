@@ -14,6 +14,12 @@ Releases + F-Droid only.
 - Fixed: a new version could stay unseen for hours. Dhadda looks when you open it, at most every 15 minutes (it was four
   hours), and the card is not lost when another page was open. Closing it puts it off one day, not three.
 - Settings opens more smoothly.
+- Shared events and Insights have a new, cleaner look, and group expenses can now be sent as an image or PDF too, with who
+  pays whom, each balance and every expense.
+- Sharing these, or a month's review, opens one card with a preview. Share sends the file; Save puts it in a folder you choose on your phone.
+- An event can be a PDF with all its entries in a table. The Insights PDF opens with the totals it used to leave out.
+- Fixed in the Insights report: colours that did not match their category, weeks that were all called "Dec", and events
+  and accounts shown by an internal code instead of their name.
 
 ## 1.20.0 — 2027-01-02 (Ask right away)
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../report/share_report_sheet.dart';
 import '../app_dates.dart';
 import '../format.dart';
 import '../store.dart';
@@ -211,8 +212,8 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             PopupItem(
               itemKey: const Key('group-menu-share'),
               icon: AppIcons.share,
-              label: 'Share summary',
-              onTap: () => shareGroupSummary(context, widget.store, group),
+              label: 'Share',
+              onTap: () => shareGroup(context, widget.store, group),
             ),
             PopupItem(
               itemKey: const Key('group-menu-edit'),

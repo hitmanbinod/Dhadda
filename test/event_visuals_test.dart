@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:expense/screens/history_screen.dart';
 import 'package:expense/store.dart';
-import 'package:expense/widgets/event_share.dart';
+import 'package:expense/report/event_report.dart';
+import 'package:expense/report/report_render.dart';
+import 'package:expense/report/share_report_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -150,7 +152,14 @@ void main() {
       );
     }
     final trek = store.projectOf(trekId);
-    final png = await tester.runAsync(() => buildEventCardForTest(store, trek));
+    final png = await tester.runAsync(() => ReportRenderer(view: tester.view, theme: reportTheme(store)).png(
+        eventReport(
+          store,
+          trek,
+          a4: false,
+          received: const Color(0xFF00AA00),
+        ),
+      ));
     expect(png, isNotNull);
     // A real card, not an empty image. The size varies by platform (9.9 KB on
     // Linux CI, more on Windows), so the bar is well under both.
