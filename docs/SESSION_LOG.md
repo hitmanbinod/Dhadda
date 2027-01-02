@@ -3084,3 +3084,9 @@ Branch `feat/motion-foundation`, one session, separate commits:
 - Done: `scanDelay` is 100 ms instead of 300 ms. The owner had tried the centred box and the torch on the phone in the debug build: both work, scanning felt slightly slow.
 - Found: debug and profile builds carry the same scanner library, compiled without optimisation (1.67 MB; the release one is 0.94 MB). Do not judge scan speed in them. For the trial, the library from the published 1.19.0 was put into a profile build of the Dhadda Bench app, signed again with the debug key.
 - Gates: `test/scan_screen_test.dart` passes; analyze clean on the two scan files; the bench build opens on the phone. Scan speed was not measured; the owner is trying it.
+
+## 2027-01-02 - The F-Droid file, looked into
+- Branch: perf/lighter-app (not pushed).
+- Checked the unsigned `dhadda-v1.19.0-fdroid.apk` of run 53267602841: unsigned, no updater permission, 16 KB aligned, all three phone types, no build IDs in our own libraries. SQLite has the same source, 330 functions and options as the ready-made one in every type.
+- Found and fixed: GitHub compiled SQLite with its own older NDK (clang 18.0.4), F-Droid would use the recipe's r28c (clang 19.0.1), so the files could never have been identical. The job now sets the NDK and stops if SQLite was compiled with another.
+- Not done: the changed job has not run (needs a push). Identical files on two computers are still not shown.

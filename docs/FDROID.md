@@ -95,6 +95,10 @@ keep the two equal. If they differ, F-Droid publishes nothing for that version.
 package cache in the checkout: run it only in a copy, never commit the result. When the `sqlite3` package moves on, it
 stops until its SQLite version is updated.
 
+Both sides must compile SQLite with the same NDK: `ndk` in the recipe and `NDK` in the CI job. Flutter takes the one in
+`ANDROID_NDK_HOME`, which GitHub's runners set to an older version, so the job sets it and checks the result. When a new
+Flutter version moves to another NDK (`flutter.ndkVersion`), change both.
+
 For all builds: the list of libraries that Android's build tools encrypt for Google is left out of APKs
 (`dependenciesInfo`), because F-Droid's scanner rejects it; the scanner library has no build ID, which would differ per computer.
 
